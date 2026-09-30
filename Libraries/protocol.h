@@ -1,5 +1,5 @@
-#ifndef __MESSAGE_TYPES_H
-#define __MESSAGE_TYPES_H
+#ifndef MESSAGE_TYPES_H_
+#define MESSAGE_TYPES_H_
 
 #include <stdint.h>
 #include <string.h>
@@ -100,4 +100,4 @@ typedef struct {
 extern Msg_Endstop_Reply msg_endstop_reply;
 Msg_Endstop_Reply *new_endstop_reply_msg(uint8_t x, uint8_t y, uint8_t z);
 
-#endif // __MESSAGE_TYPES_H
+#endif // MESSAGE_TYPES_H_
