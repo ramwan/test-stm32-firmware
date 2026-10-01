@@ -6,6 +6,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifndef _TEST_
+#include <stm32f3xx_hal.h>
+#endif
+
 #include "settings.h"
 #include "utils.h"
 
@@ -155,6 +159,11 @@ typedef struct {
   float s;                // Laser power
   int32_t line_number;    // Last line number sent
   float position[N_AXIS]; // Where the interpreter considers the tool to be at this point in the code
+
+  // Bookkeeping values.
+  int32_t call_count;
+  float average_call_time;
+  float max_call_time;
 } parser_state_t;
 extern parser_state_t gc_state;
 
@@ -169,6 +178,7 @@ extern parser_block_t gc_block;
 extern uint8_t axis_command;
 
 void gc_init();
+Gcode_StatusTypeDef gc_parse_line_timed(char *line);
 Gcode_StatusTypeDef gc_parse_line(char *line);
 void gc_parse_g_command(int32_t value, uint8_t *axis_command, uint8_t *word_bit);
 void gc_parse_m_command(int32_t value, uint8_t *word_bit);

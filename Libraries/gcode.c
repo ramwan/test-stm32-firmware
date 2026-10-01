@@ -11,10 +11,23 @@ void gc_init()
 	axis_command = AXIS_COMMAND_NONE;
 }
 
+#ifndef _TEST_
+Gcode_StatusTypeDef gc_parse_line_timed(char *line)
+{
+	float start = (float)HAL_GetTick();
+	Gcode_StatusTypeDef ret = gc_parse_line(line);
+	float total = (float)HAL_GetTick() - start;
+
+	if (total > gc_state.max_call_time) gc_state.max_call_time = total;
+	gc_state.average_call_time = ((gc_state.average_call_time * gc_state.call_count) + total) / (gc_state.call_count + 1);
+	gc_state.call_count++;
+	return ret;
+}
+#endif
+
+// TODO: time this function call with HAL_GetTick
 Gcode_StatusTypeDef gc_parse_line(char *line)
 {
-	// TODO: record time taken for execution of this function.
-
     /* -------------------------------------------------------------------------------------
     STEP 1: Initialize parser block struct and copy current g-code state modes. The parser
     updates these modes and commands as the block line is parser and will only be used and

@@ -20,7 +20,7 @@ shutil.rmtree(dest, ignore_errors=True)
 os.mkdir(dest)
 
 # Create the test dir main c file.
-main_file = '// This file is auto-generated. Any changes will be overwritten.\n#include <stdio.h>\n#include <unity.h>\n\n'
+main_file = '// This file is auto-generated. Any changes will be overwritten.\n\n#include <stdio.h>\n#include <unity.h>\n\n'
 for f in test_files:
 	if f[-2:] == '.c':
 		continue
@@ -51,7 +51,7 @@ for f in lib_files:
 		continue
 	makefile += f
 	makefile += ' '
-makefile += '-I/usr/include/unity -L/usr/lib -lunity'
+makefile += '-D_TEST_=1 -I/usr/include/unity -L/usr/lib -lunity'
 with open(path.join(dest, 'makefile'), mode='w') as f:
 		f.write(makefile)
 
