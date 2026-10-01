@@ -2,29 +2,35 @@ import os
 import os.path as path
 import shutil
 
-prefix = 'C:\\Users\\rayw4\\Documents\\test-stm32-firmware\\Libraries'
+lib_prefix = 'C:\\Users\\rayw4\\Documents\\test-stm32-firmware\\Libraries'
+test_prefix = 'C:\\Users\\rayw4\\Documents\\test-stm32-firmware\\UnitTests'
 dest = 'C:\\msys64\\home\\rayw4\\test-stm32-firmware-tests'
 
-files = [
+lib_files = [
 	'gcode.h', 'gcode.c',
 	'settings.h',
 	'utils.h'
 ]
-
+test_files = [
+	'test_gcode.h'
+]
 
 # Regenerate the test directory.
 shutil.rmtree(dest, ignore_errors=True)
 os.mkdir(dest)
 
 # Create the test dir main c file.
-main_file = '// This file is auto-generated. Any changes will be overwritten.\n#include <stdio.h>\n\n'
-for f in files:
+main_file = '// This file is auto-generated. Any changes will be overwritten.\n#include <stdio.h>\n#include <unity.h>\n\n'
+for f in test_files:
 	if f[-2:] == '.c':
 		continue
 		
 	main_file += f'#include "{f}"'
 	main_file += '\n'
 main_file += """
+void setUp() {}
+void tearDown() {}
+
 int main()
 {
 	printf("Running unit tests...");
@@ -36,14 +42,16 @@ with open(path.join(dest, 'main.c'), mode='w') as f:
 	
 # Create the test dir makefile.
 makefile = "# This file is auto-generated. Any changes will be overwritte.\n\ntarget:\n\tgcc main.c "
-for f in files:
-	if f[-2:] == '.c':
+for f in lib_files:
+	if f[-2:] == '.h':
 		continue
 	makefile += f
 	makefile += ' '
-makefile += '-I /usr/include/unity'
+makefile += '-I/usr/include/unity -L/usr/lib -lunity'
 with open(path.join(dest, 'makefile'), mode='w') as f:
 		f.write(makefile)
 
-for f in files:
-	shutil.copy(path.join(prefix, f), path.join(dest, f))
+for f in lib_files:
+	shutil.copy(path.join(lib_prefix, f), path.join(dest, f))
+for f in test_files:
+	shutil.copy(path.join(test_prefix, f), path.join(dest, f))
