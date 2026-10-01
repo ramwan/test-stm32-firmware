@@ -2,12 +2,14 @@
 
 parser_state_t gc_state;
 parser_block_t gc_block;
+parser_statistics_t gc_stats;
 uint8_t axis_command;
 
 void gc_init()
 {
 	memset(&gc_state, 0, sizeof(parser_state_t));
-	memset(&gc_block, 0, sizeof(gc_block));
+	memset(&gc_block, 0, sizeof(parser_block_t));
+	memset(&gc_stats, 0, sizeof(parser_statistics_t));
 	axis_command = AXIS_COMMAND_NONE;
 }
 
@@ -18,9 +20,9 @@ Gcode_StatusTypeDef gc_parse_line_timed(char *line)
 	Gcode_StatusTypeDef ret = gc_parse_line(line);
 	float total = (float)HAL_GetTick() - start;
 
-	if (total > gc_state.max_call_time) gc_state.max_call_time = total;
-	gc_state.average_call_time = ((gc_state.average_call_time * gc_state.call_count) + total) / (gc_state.call_count + 1);
-	gc_state.call_count++;
+	if (total > gc_stats.max_call_time) gc_stats.max_call_time = total;
+	gc_stats.average_call_time = ((gc_stats.average_call_time * gc_stats.call_count) + total) / (gc_stats.call_count + 1);
+	gc_stats.call_count++;
 	return ret;
 }
 #endif
@@ -88,12 +90,12 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 		{
 		case 'G':
 			gc_parse_g_command(int_value, &axis_command, &word_bit);
-			if (command_words & (1 << word_bit)) { /* FAIL! */ }
+			if (command_words & word_bit) { return GC_STATUS_EXTRA_COMMAND_WORDS; }
 			command_words |= word_bit;
 			break;
 		case 'M':
 			gc_parse_m_command(int_value, &word_bit);
-			if (command_words & (1 << word_bit)) { /* FAIL! */ }
+			if (command_words & word_bit) { return GC_STATUS_EXTRA_COMMAND_WORDS; }
 			command_words |= word_bit;
 			break;
 		default:
@@ -215,7 +217,7 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 		}
 	}
 
-	// We can now precompute the target position.
+	// [5. Check target position ]
 	if (axis_words)
 	{
 		for (uint8_t idx=0; idx<N_AXIS; idx++)
@@ -238,7 +240,7 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 		}
 	}
 
-	// [5. Check remaining non-modal commands ]
+	// [6. Check remaining non-modal commands ]
 	switch (gc_block.non_modal_command)
 	{
 	case NON_MODAL_GO_HOME_0:
@@ -250,7 +252,7 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 		break;
 	}
 
-	// [6. Motion modes ]
+	// [7. Motion modes ]
 	if (gc_block.modal.motion == MOTION_MODE_NONE)
 	{
 		// [No axis words allowed]
@@ -279,7 +281,7 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 		}
 	}
 
-	// [0. Non-specific error-checks]: Complete unused value words check, i.e. axis words that aren't used in the block.
+	// [8. Non-specific error-checks]: Complete unused value words check, i.e. axis words that aren't used in the block.
 	bit_false(value_words,(bit(WORD_N)|bit(WORD_F)|bit(WORD_S))); // Remove single-meaning value words.
 	if (axis_command) { bit_false(value_words,(bit(WORD_X)|bit(WORD_Y)|bit(WORD_Z))); } // Remove axis words.
 	if (value_words) { return GC_STATUS_EXTRA_VALUE_WORDS; } // [Unused words]

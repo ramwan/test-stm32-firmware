@@ -1,6 +1,8 @@
 #ifndef SETTINGS_H_
 #define SETTINGS_H_
 
+#include "default.h"
+
 #define MESSAGE_MAX_SIZE 128
 
 #define N_AXIS 3

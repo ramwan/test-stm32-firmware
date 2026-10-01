@@ -38,6 +38,8 @@ char *GC_STATUS_to_string(char *s, uint8_t status)
             sprintf(s, "GC_STATUS_MISSING_AXIS_WORDS"); break;
         case GC_STATUS_EXTRA_VALUE_WORDS:
             sprintf(s, "GC_STATUS_EXTRA_VALUE_WORDS"); break;
+        case GC_STATUS_EXTRA_COMMAND_WORDS:
+        	sprintf(s, "GC_STATUS_EXTRA_COMMAND_WORDS"); break;
         case GC_STATUS_DUPLICATE_VALUE:
             sprintf(s, "GC_STATUS_DUPLICATE_VALUE"); break;
         case GC_STATUS_MISSING_AXIS_COMMAND:
@@ -97,13 +99,13 @@ void test_gcode_parse()
         {(char*)"G91F10.0", GC_STATUS_EXTRA_VALUE_WORDS}, // extra argument passed to G91
         {(char*)"X1.0 Y1.0 Z1.0\0", GC_STATUS_MISSING_AXIS_COMMAND}, // axis given but no command due to G80 above
         {(char*)"M3 S10.0\0", GC_STATUS_OK}, // extra words given for M3, G80 set motion mode to NONE
-        {(char*)"M3 S10.0 G1 X1.0 Y1.0 F1.0\0", GC_STATUS_OK}, // G1 move command with laser enable and power set
+        {(char*)"M3 S10.0 G1 X1.0 Y1.0 F1.0\0", GC_STATUS_EXTRA_COMMAND_WORDS}, // double command words
         {(char*)"M4\0", GC_STATUS_OK}, // valid M4 laser command with no power specified (laser runs with 0 power)
         {(char*)"M5\0", GC_STATUS_OK}, // valid M5 laser command
-        {(char*)"M5 M5\0", GC_STATUS_OK}, // duplicate M5 command is treated as single
+        {(char*)"M5 M5\0", GC_STATUS_EXTRA_COMMAND_WORDS}, // duplicate M5 command
         // 30
         {(char*)"M10\0", GC_STATUS_OK}, // valid M10 command
-        {(char*)"M10 F10.0\0", GC_STATUS_OK}, // valid M10 command with implicit G0 feed rate set
+        {(char*)"M10 F10.0\0", GC_STATUS_EXTRA_VALUE_WORDS}, // M10 command with extra value word
         {(char*)"M11 X10.0\0", GC_STATUS_MISSING_AXIS_COMMAND}, // extra X argument to M11 without movement command
         {(char*)"END_TESTS", GC_STATUS_OK}, // not run, signifies end of test suite
         // {(char*)"M0 P1000\0", GC_STATUS_EXTRA_VALUE_WORDS}, // M0 command with wait time

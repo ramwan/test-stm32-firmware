@@ -23,6 +23,7 @@
 /* USER CODE BEGIN Includes */
 #include <gcode.h>
 #include <protocol.h>
+#include <ring_buffers.h>
 #include <serial.h>
 /* USER CODE END Includes */
 

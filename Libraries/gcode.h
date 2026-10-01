@@ -25,9 +25,10 @@ typedef uint8_t Gcode_StatusTypeDef;
 #define GC_STATUS_DWELL_VALUE_MISSING    7
 #define GC_STATUS_MISSING_AXIS_WORDS     8
 #define GC_STATUS_EXTRA_VALUE_WORDS      9
-#define GC_STATUS_DUPLICATE_VALUE        10
-#define GC_STATUS_MISSING_AXIS_COMMAND   11
-#define GC_STATUS_UNDEFINED_FEED_RATE    12
+#define GC_STATUS_EXTRA_COMMAND_WORDS    10
+#define GC_STATUS_DUPLICATE_VALUE        11
+#define GC_STATUS_MISSING_AXIS_COMMAND   12
+#define GC_STATUS_UNDEFINED_FEED_RATE    13
 
 #define GC_MAX_LINE_NUMBER 2147483647 // Max int32_t
 
@@ -159,11 +160,6 @@ typedef struct {
   float s;                // Laser power
   int32_t line_number;    // Last line number sent
   float position[N_AXIS]; // Where the interpreter considers the tool to be at this point in the code
-
-  // Bookkeeping values.
-  int32_t call_count;
-  float average_call_time;
-  float max_call_time;
 } parser_state_t;
 extern parser_state_t gc_state;
 
@@ -175,10 +171,20 @@ typedef struct {
 } parser_block_t;
 extern parser_block_t gc_block;
 
+// Book-keeping values.
+typedef struct {
+  int32_t call_count;
+  float average_call_time;
+  float max_call_time;
+} parser_statistics_t;
+extern parser_statistics_t gc_stats;
+
 extern uint8_t axis_command;
 
 void gc_init();
+#ifndef _TEST_
 Gcode_StatusTypeDef gc_parse_line_timed(char *line);
+#endif
 Gcode_StatusTypeDef gc_parse_line(char *line);
 void gc_parse_g_command(int32_t value, uint8_t *axis_command, uint8_t *word_bit);
 void gc_parse_m_command(int32_t value, uint8_t *word_bit);

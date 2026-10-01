@@ -7,4 +7,9 @@
 #define bit_true(w,mask) ((w) |= mask)
 #define bit_false(w,mask) ((w) &= ~(mask))
 
+#define max(x,y) ((x)>(y) ? (x):(y))
+#define min(x,y) ((x)<(y) ? (x):(y))
+
+#define SOME_LARGE_VALUE 1.0E38
+
 #endif /* UTILS_H_ */

@@ -8,11 +8,16 @@ dest = 'C:\\msys64\\home\\rayw4\\test-stm32-firmware-tests'
 
 lib_files = [
 	'gcode.h', 'gcode.c',
+	'planner.h', 'planner.c',
+	'ring_buffers.h', 'ring_buffers.c',
+	'default.h',
 	'settings.h',
 	'utils.h'
 ]
 test_files = [
-	'test_gcode.h'
+	'test_gcode.h',
+	'test_planner.h',
+	'test_ring_buffers.h'
 ]
 
 # Regenerate the test directory.
@@ -33,10 +38,12 @@ void tearDown() {}
 
 int main()
 {
-	printf("Running unit tests...");
+	printf("Running unit tests...\\n");
 	UNITY_BEGIN();
 	RUN_TEST(test_gcode_parse);
 	RUN_TEST(test_gcode_state);
+	RUN_TEST(test_plan_buffer);
+	RUN_TEST(test_ring_buffers);
 	UNITY_END();
 	return 0;
 }
