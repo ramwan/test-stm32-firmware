@@ -4,13 +4,14 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "settings.h"
+
 #define MESSAGE_CLASS_UNKNOWN 0
 #define MESSAGE_CLASS_STATUS  1
 #define MESSAGE_CLASS_ACTION  2
 
 #define MESSAGE_SIZE_BYTES  1
 #define MESSAGE_HEADER_SIZE 1
-#define MESSAGE_MAX_SIZE    128
 
 #define MESSAGE_TYPE_UNKNOWN               0
 #define MESSAGE_TYPE_PING                  1
