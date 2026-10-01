@@ -1,7 +1,13 @@
 #ifndef GCODE_H_
 #define GCODE_H_
 
+#include <stdbool.h>
 #include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "settings.h"
+#include "utils.h"
 
 typedef uint8_t Gcode_StatusTypeDef;
 
@@ -18,6 +24,8 @@ typedef uint8_t Gcode_StatusTypeDef;
 #define GC_STATUS_DUPLICATE_VALUE        10
 #define GC_STATUS_MISSING_AXIS_COMMAND   11
 #define GC_STATUS_UNDEFINED_FEED_RATE    12
+
+#define GC_MAX_LINE_NUMBER 2147483647 // Max int32_t
 
 /********************************************************************
 Currently supported commands:
@@ -40,8 +48,8 @@ M3   (laser on)
 M4   (laser on)
 M5   (laser off)
 M6   (recoat process)
-M10  (blower on)
-M11  (blower off)
+M10  (blower on)  // TODO
+M11  (blower off) // TODO
 M30  (program end and rehome)
 
 // TODO:
@@ -146,7 +154,6 @@ typedef struct {
   float f;                // Feed rate
   float s;                // Laser power
   int32_t line_number;    // Last line number sent
-
   float position[N_AXIS]; // Where the interpreter considers the tool to be at this point in the code
 } parser_state_t;
 extern parser_state_t gc_state;

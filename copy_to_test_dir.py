@@ -6,7 +6,9 @@ prefix = 'C:\\Users\\rayw4\\Documents\\test-stm32-firmware\\Libraries'
 dest = 'C:\\msys64\\home\\rayw4\\test-stm32-firmware-tests'
 
 files = [
-	'gcode.h', 'gcode.c'
+	'gcode.h', 'gcode.c',
+	'settings.h',
+	'utils.h'
 ]
 
 
@@ -39,6 +41,7 @@ for f in files:
 		continue
 	makefile += f
 	makefile += ' '
+makefile += '-I /usr/include/unity'
 with open(path.join(dest, 'makefile'), mode='w') as f:
 		f.write(makefile)
 
