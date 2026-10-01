@@ -1,5 +1,7 @@
 #include "serial.h"
 
+UART_HandleTypeDef *_huart;
+
 bool write_completed = true;
 uint8_t write_buf[MESSAGE_MAX_SIZE] = {0};
 
@@ -9,6 +11,7 @@ uint8_t display_buf[MESSAGE_MAX_SIZE] = {0};
 
 void serial_init(UART_HandleTypeDef *huart)
 {
+	_huart = huart;
 	HAL_UARTEx_ReceiveToIdle_DMA(huart, read_buf, MESSAGE_MAX_SIZE);
 }
 
@@ -19,15 +22,18 @@ uint8_t *serial_read()
 	return display_buf;
 }
 
-void serial_write(UART_HandleTypeDef *huart, uint8_t *b, uint8_t len)
+void serial_write(uint8_t *b, uint8_t len)
 {
+	// Check so we don't wrangle the previous write.
 	if (!write_completed) return;
 
 	memset(write_buf, 0, MESSAGE_MAX_SIZE);
 	memcpy(write_buf, b, len);
 
-	write_completed = false;
-	HAL_UART_Transmit_IT(huart, write_buf, len);
+	if (HAL_UART_Transmit_IT(_huart, write_buf, len) == HAL_OK)
+	{
+		write_completed = false;
+	}
 }
 
 /* This function will get called every half buffer as well as when the UART receiver
