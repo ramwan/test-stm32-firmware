@@ -158,6 +158,11 @@ void test_g0_g1()
     TEST_ASSERT_EQUAL(2.0, gc_state.f);
     TEST_ASSERT_EQUAL(2.0, gc_state.s);
     TEST_ASSERT_EQUAL(MOTION_MODE_LINEAR, gc_state.modal.motion);
+
+    // Ensure that untouched axis values remain between commands.
+    run_line((char*)"G0 X3.0\0", GC_STATUS_OK);
+    TEST_ASSERT_EQUAL(3.0, gc_state.position[X_AXIS]);
+    TEST_ASSERT_EQUAL(2.0, gc_state.position[Y_AXIS]);
 }
 void test_g4()
 {

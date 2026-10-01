@@ -34,6 +34,10 @@ void tearDown() {}
 int main()
 {
 	printf("Running unit tests...");
+	UNITY_BEGIN();
+	RUN_TEST(test_gcode_parse);
+	RUN_TEST(test_gcode_state);
+	UNITY_END();
 	return 0;
 }
 """
