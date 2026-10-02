@@ -21,10 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include <gcode.h>
-#include <protocol.h>
-#include <ring_buffers.h>
-#include <serial.h>
+#include <firmware_main.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -100,15 +97,6 @@ int main(void)
   MX_TIM1_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
-  message_from_bytes();
-  uint8_t b[MESSAGE_MAX_SIZE];
-  bytes_from_message(b);
-
-  serial_init(&huart2);
-  serial_read();
-  serial_write(b, MESSAGE_MAX_SIZE);
-  // HAL_TIM_PWM_Start(htim, Channel)
-
 
   /* USER CODE END 2 */
 
@@ -117,8 +105,8 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
-
     /* USER CODE BEGIN 3 */
+	loop(&huart2);
   }
   /* USER CODE END 3 */
 }
