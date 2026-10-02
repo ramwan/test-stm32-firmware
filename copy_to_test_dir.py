@@ -12,7 +12,7 @@ lib_files = [
 	'ring_buffers.h', 'ring_buffers.c',
 	'default.h',
 	'settings.h',
-	'utils.h'
+	'utils.h', 'utils.c'
 ]
 test_files = [
 	'test_gcode.h',

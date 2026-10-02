@@ -12,13 +12,9 @@ void print_plan_block(plan_block_t *b)
 
 void test_planner_recalculate_reverse_pass();
 void test_planner_recalculate_forward_pass();
-
-//void test_180_degree_turn();
-//void test_90_degree_turn();
-//void test_45_degree_turn();
-//void test_incremental_turns();
-//void test_incremental_turns_recalculate();
-//void test_incremental_turns_recalculate_varied_feedrates();
+void test_180_degree_turn();
+void test_90_degree_turn();
+void test_45_degree_turn();
 
 void test_plan_buffer()
 {
@@ -27,12 +23,9 @@ void test_plan_buffer()
 
 	test_planner_recalculate_reverse_pass();
 	test_planner_recalculate_forward_pass();
-//    test_180_degree_turn();
-//    test_90_degree_turn();
-//    test_45_degree_turn();
-//    test_incremental_turns();
-//    test_incremental_turns_recalculate();
-//    test_incremental_turns_recalculate_varied_feedrates();
+    test_180_degree_turn();
+    test_90_degree_turn();
+    test_45_degree_turn();
 }
 
 void test_planner_recalculate_reverse_pass()
@@ -88,7 +81,6 @@ void test_planner_recalculate_forward_pass()
 
 void test_180_degree_turn()
 {
-    printf("== test_180_degree_turn ==\n");
     planner_init();
     plan_buffer_init();
     plan_block_t *buf;
@@ -125,7 +117,6 @@ void test_180_degree_turn()
 
 void test_90_degree_turn()
 {
-    printf("== test_90_degree_turn ==\n");
     planner_init();
     plan_buffer_init();
     plan_block_t *buf;
@@ -160,7 +151,6 @@ void test_90_degree_turn()
 
 void test_45_degree_turn()
 {
-    printf("== test_45_degree_turn ==\n");
     planner_init();
     plan_buffer_init();
     plan_block_t *buf;
@@ -179,6 +169,7 @@ void test_45_degree_turn()
     TEST_ASSERT_EQUAL_FLOAT(0.6199143, buf->max_junction_speed_square);
 }
 
+/*
 #define DEGREE_TO_RAD(r) ((r) * M_PI / 180)
 
 void test_incremental_turns()
@@ -571,3 +562,4 @@ void test_incremental_turns_recalculate_varied_feedrates()
     TEST_ASSERT_EQUAL(2, plan_buffer.write_idx);
     TEST_ASSERT_EQUAL(3, plan_buffer.read_idx);
 }
+*/

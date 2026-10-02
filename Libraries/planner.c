@@ -4,12 +4,14 @@ float junction_deviation = DEFAULT_JUNCTION_DEVIATION;
 float dt_segment = (1.0 / DEFAULT_ACCELERATION_TICKS_PER_SECOND); // (sec/segment)
 
 planner_t pl;
+planner_statistics_t planner_stats;
 plan_block_t *pl_block;
 st_prep_t prep;
 
 void planner_init()
 {
     memset(&pl, 0, sizeof(planner_t));
+    memset(&planner_stats, 0, sizeof(planner_statistics_t));
     block_buffer_planned = 0;
     plan_buffer_init();
     stepper_prep_init();
@@ -85,6 +87,17 @@ void stepper_prep_init()
   to compute an optimal plan, so select carefully. The Arduino 328p memory is already maxed out, but future
   ARM versions should have enough memory and speed for look-ahead blocks numbering up to a hundred or more.
 */
+#ifndef _TEST_
+Plan_StatusTypeDef plan_buffer_line_timed(float target[N_AXIS], float feed_rate, bool rapid_move)
+{
+	float start = (float)HAL_GetTick();
+	Plan_StatusTypeDef ret = plan_buffer_line(target, feed_rate, rapid_move);
+	float total = (float)HAL_GetTick() - start;
+
+	update_statistics(&planner_stats.plan_stats, total);
+	return ret;
+}
+#endif
 Plan_StatusTypeDef plan_buffer_line(float target[N_AXIS], float feed_rate, bool rapid_move)
 {
     // Validate that all target values are less than the maximum bounds.

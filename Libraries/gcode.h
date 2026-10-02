@@ -171,13 +171,7 @@ typedef struct {
 } parser_block_t;
 extern parser_block_t gc_block;
 
-// Book-keeping values.
-typedef struct {
-  int32_t call_count;
-  float average_call_time;
-  float max_call_time;
-} parser_statistics_t;
-extern parser_statistics_t gc_stats;
+extern statistics_t gc_stats;
 
 extern uint8_t axis_command;
 

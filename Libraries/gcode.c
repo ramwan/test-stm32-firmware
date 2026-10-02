@@ -2,14 +2,14 @@
 
 parser_state_t gc_state;
 parser_block_t gc_block;
-parser_statistics_t gc_stats;
+statistics_t gc_stats;
 uint8_t axis_command;
 
 void gc_init()
 {
 	memset(&gc_state, 0, sizeof(parser_state_t));
 	memset(&gc_block, 0, sizeof(parser_block_t));
-	memset(&gc_stats, 0, sizeof(parser_statistics_t));
+	memset(&gc_stats, 0, sizeof(statistics_t));
 	axis_command = AXIS_COMMAND_NONE;
 }
 
@@ -20,9 +20,7 @@ Gcode_StatusTypeDef gc_parse_line_timed(char *line)
 	Gcode_StatusTypeDef ret = gc_parse_line(line);
 	float total = (float)HAL_GetTick() - start;
 
-	if (total > gc_stats.max_call_time) gc_stats.max_call_time = total;
-	gc_stats.average_call_time = ((gc_stats.average_call_time * gc_stats.call_count) + total) / (gc_stats.call_count + 1);
-	gc_stats.call_count++;
+	update_statistics(&gc_stats, total);
 	return ret;
 }
 #endif

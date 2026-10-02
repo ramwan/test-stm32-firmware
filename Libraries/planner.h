@@ -7,6 +7,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifndef _TEST_
+#include <stm32f3xx_hal.h>
+#endif
+
 #include "ring_buffers.h"
 #include "settings.h"
 #include "utils.h"
@@ -20,6 +24,14 @@ typedef uint8_t Plan_StatusTypeDef;
 // Adjustable print parameters //
 extern float junction_deviation;
 extern float dt_segment;
+
+typedef struct {
+	statistics_t plan_stats;
+	statistics_t prep_stats;
+} planner_statistics_t;
+#ifndef _TEST_
+extern planner_statistics_t planner_stats;
+#endif
 
 // Define planner variables
 typedef struct {
@@ -37,6 +49,7 @@ void planner_init();
 // If rapid_move is true, feed_rate is overridden to maximum axis feed rates.
 //
 // The flow for queueing gcode lines is to first call `plan_buffer_line` and then `planner_recalculate`.
+Plan_StatusTypeDef plan_buffer_line_timed(float target[N_AXIS], float feed_rate, bool rapid_move);
 Plan_StatusTypeDef plan_buffer_line(float target[N_AXIS], float feed_rate, bool rapid_move);
 
 // Planner recalculate should be called every time `plan_buffer_line` succeeds. It goes through the plan block
@@ -100,7 +113,6 @@ typedef struct {
 	float dt;
 } stepper_block_profile_prep_t;
 stepper_block_profile_prep_t prep_stepper_block_profile();
-
 typedef struct {
 	segment_t *prep_segment;
 	float steps_remaining;
