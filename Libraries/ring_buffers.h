@@ -10,8 +10,9 @@
 #define PLAN_BUFFER    0
 #define SEGMENT_BUFFER 1
 
+typedef uint8_t ring_buffer_idx_t;
 #define PLAN_BLOCK_BUFFER_SIZE 36
-#define SEGMENT_BUFFER_SIZE 24
+#define SEGMENT_BUFFER_SIZE 48
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -33,7 +34,6 @@ typedef struct {
   float nominal_speed_square;       // Axis-limit adjusted nominal speed for this block in (mm/min)^2
   float acceleration;               // Axis-limit adjusted line acceleration in (mm/min^2)
   float millimeters;                // The remaining distance for this block to be executed in (mm)
-  // uint8_t max_override;          // Maximum override value based on axis speed limits
 } plan_block_t;
 
 // Simple circular buffer implementation. Should mirror the implementation in `motors.h`.
@@ -55,9 +55,10 @@ void plan_buffer_init();
 // planner buffer. Once "checked-out", the steps in the segments buffer cannot be modified by
 // the planner, where the remaining planner block steps still can.
 typedef struct {
-  uint16_t n_step;          // Number of step events to be executed for this segment
-  uint16_t cycles_per_tick; // Step distance traveled per ISR tick, aka step rate.
-  uint8_t prescaler;        // A prescaler is required to adjust for slow timing.
+  uint16_t n_step;                // Number of step events to be executed for this segment
+  uint16_t cycles_per_tick;       // Step distance traveled per ISR tick, aka step rate.
+  uint16_t prescaler;             // A prescaler is required to adjust for slow timing.
+  uint16_t cycles_per_duty_cycle; //
   bool new_pl_block;
 
   // Bresenham algorithm execution data.
@@ -82,11 +83,15 @@ void *buffer_write_entry(uint8_t which_buf);
 // Returns a valid pointer if there's an entry to read. Otherwise returns NULL.
 void *buffer_get_entry(uint8_t which_buf);
 void *buffer_peak_entry(uint8_t which_buf);
+
 // Given an index, perform an operation on it without modifying the buffer values.
-uint8_t buffer_increment_index(uint8_t which_buf, int idx);
-uint8_t buffer_decrement_index(uint8_t which_buf, int idx);
-uint8_t buffer_latest_filled_entry(uint8_t which_buf);
-uint8_t buffer_earliest_filled_entry(uint8_t which_buf);
+// The buffer_*_index operations return an index value to a filled buffer entry rather than
+// an empty one.
+ring_buffer_idx_t buffer_increment_index(uint8_t which_buf, ring_buffer_idx_t idx);
+ring_buffer_idx_t buffer_decrement_index(uint8_t which_buf, ring_buffer_idx_t idx);
+
+ring_buffer_idx_t buffer_latest_filled_entry(uint8_t which_buf);
+ring_buffer_idx_t buffer_earliest_filled_entry(uint8_t which_buf);
 void    buffer_clear(uint8_t which_buf);
 
 #endif /* RING_BUFFERS_H_ */

@@ -71,7 +71,7 @@ void *buffer_peak_entry(uint8_t which_buf)
     return NULL;
 }
 
-uint8_t buffer_increment_index(uint8_t which_buf, int idx)
+ring_buffer_idx_t buffer_increment_index(uint8_t which_buf, ring_buffer_idx_t idx)
 {
     switch (which_buf)
     {
@@ -101,7 +101,7 @@ uint8_t buffer_increment_index(uint8_t which_buf, int idx)
     return -1;
 }
 
-uint8_t buffer_decrement_index(uint8_t which_buf, int idx)
+ring_buffer_idx_t buffer_decrement_index(uint8_t which_buf, ring_buffer_idx_t idx)
 {
     switch (which_buf)
     {
@@ -135,7 +135,7 @@ uint8_t buffer_decrement_index(uint8_t which_buf, int idx)
     return idx-1;
 }
 
-uint8_t buffer_latest_filled_entry(uint8_t which_buf)
+ring_buffer_idx_t buffer_latest_filled_entry(uint8_t which_buf)
 {
     switch (which_buf)
     {
@@ -147,7 +147,7 @@ uint8_t buffer_latest_filled_entry(uint8_t which_buf)
     return -1;
 }
 
-uint8_t buffer_earliest_filled_entry(uint8_t which_buf)
+ring_buffer_idx_t buffer_earliest_filled_entry(uint8_t which_buf)
 {
     switch (which_buf)
     {

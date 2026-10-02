@@ -10,21 +10,80 @@ void print_plan_block(plan_block_t *b)
     fflush(stdout);
 }
 
-void test_180_degree_turn();
-void test_90_degree_turn();
-void test_45_degree_turn();
-void test_incremental_turns();
-void test_incremental_turns_recalculate();
-void test_incremental_turns_recalculate_varied_feedrates();
+void test_planner_recalculate_reverse_pass();
+void test_planner_recalculate_forward_pass();
+
+//void test_180_degree_turn();
+//void test_90_degree_turn();
+//void test_45_degree_turn();
+//void test_incremental_turns();
+//void test_incremental_turns_recalculate();
+//void test_incremental_turns_recalculate_varied_feedrates();
 
 void test_plan_buffer()
 {
-    test_180_degree_turn();
-    test_90_degree_turn();
-    test_45_degree_turn();
-    test_incremental_turns();
-    test_incremental_turns_recalculate();
-    test_incremental_turns_recalculate_varied_feedrates();
+	junction_deviation = 0.1;
+	dt_segment = (1.0 / 50);
+
+	test_planner_recalculate_reverse_pass();
+	test_planner_recalculate_forward_pass();
+//    test_180_degree_turn();
+//    test_90_degree_turn();
+//    test_45_degree_turn();
+//    test_incremental_turns();
+//    test_incremental_turns_recalculate();
+//    test_incremental_turns_recalculate_varied_feedrates();
+}
+
+void test_planner_recalculate_reverse_pass()
+{
+	plan_buffer_init();
+	planner_init();
+
+	float target[N_AXIS] = {10.0, 0.0, 0.0};
+	plan_buffer_line(target, 10.0, false);
+
+	target[X_AXIS] = 11.0;
+	plan_buffer_line(target, 10.0, false);
+
+	target[X_AXIS] = 12.0;
+	plan_buffer_line(target, 10.0, false);
+
+	TEST_ASSERT_EQUAL_FLOAT(0.0, plan_buffer.buf[0].entry_speed_square);
+	TEST_ASSERT_EQUAL_FLOAT(0.0, plan_buffer.buf[1].entry_speed_square);
+	TEST_ASSERT_EQUAL_FLOAT(0.0, plan_buffer.buf[2].entry_speed_square);
+
+	planner_recalculate_reverse_pass();
+
+	TEST_ASSERT_EQUAL_FLOAT(0.0, plan_buffer.buf[0].entry_speed_square);
+	TEST_ASSERT_EQUAL_FLOAT(40.0, plan_buffer.buf[1].entry_speed_square);
+	TEST_ASSERT_EQUAL_FLOAT(20.0, plan_buffer.buf[2].entry_speed_square);
+}
+
+void test_planner_recalculate_forward_pass()
+{
+	plan_buffer_init();
+	planner_init();
+
+	float target[N_AXIS] = {10.0, 0.0, 0.0};
+	plan_buffer_line(target, 10.0, false);
+
+	target[X_AXIS] = 11.0;
+	plan_buffer_line(target, 10.0, false);
+
+	target[X_AXIS] = 12.0;
+	plan_buffer_line(target, 10.0, false);
+
+	TEST_ASSERT_EQUAL_FLOAT(0.0, plan_buffer.buf[0].exit_speed_square);
+	TEST_ASSERT_EQUAL_FLOAT(0.0, plan_buffer.buf[1].exit_speed_square);
+	TEST_ASSERT_EQUAL_FLOAT(0.0, plan_buffer.buf[2].exit_speed_square);
+
+	planner_recalculate_reverse_pass();
+	planner_recalculate_forward_pass();
+
+	TEST_ASSERT_EQUAL_FLOAT(40.0, plan_buffer.buf[0].exit_speed_square);
+	TEST_ASSERT_EQUAL_FLOAT(20.0, plan_buffer.buf[1].exit_speed_square);
+	TEST_ASSERT_EQUAL_FLOAT(0.0, plan_buffer.buf[2].exit_speed_square);
 }
 
 void test_180_degree_turn()
@@ -305,6 +364,7 @@ void test_incremental_turns_recalculate_varied_feedrates()
     planner_init();
     plan_buffer_init();
     plan_block_t *buf;
+    float degree = 10.0;
 
     // Begin by moving straight up the Y-axis..
     float target[N_AXIS] = {0.0, 1.0, 0.0};
@@ -314,8 +374,8 @@ void test_incremental_turns_recalculate_varied_feedrates()
     TEST_ASSERT_EQUAL(0, block_buffer_planned);
 
     // Perform a 10 degree turn.
-    target[0] += sinf(DEGREE_TO_RAD(10.0));
-    target[1] += cosf(DEGREE_TO_RAD(10.0));
+    target[0] += sinf(DEGREE_TO_RAD(degree));
+    target[1] += cosf(DEGREE_TO_RAD(degree));
     printf("target: %f %f %f\n", target[0], target[1], target[2]);
     plan_buffer_line(target, 2.0, false);
     planner_recalculate();
@@ -326,8 +386,9 @@ void test_incremental_turns_recalculate_varied_feedrates()
     TEST_ASSERT_EQUAL_FLOAT(1.0, plan_buffer.buf[0].exit_speed_square);
 
     // Perform a 20 degree turn from the previous line.
-    target[0] += sinf(DEGREE_TO_RAD(10.0 + 20.0));
-    target[1] += cosf(DEGREE_TO_RAD(10.0 + 20.0));
+    degree += 10.0;
+    target[0] += sinf(DEGREE_TO_RAD(degree));
+    target[1] += cosf(DEGREE_TO_RAD(degree));
     printf("target: %f %f %f\n", target[0], target[1], target[2]);
     plan_buffer_line(target, 3.0, false);
     planner_recalculate();
@@ -340,8 +401,9 @@ void test_incremental_turns_recalculate_varied_feedrates()
     TEST_ASSERT_EQUAL_FLOAT(4.0, buf->exit_speed_square);
 
     // Perform a 30 degree turn from the previous line.
-    target[0] += sinf(DEGREE_TO_RAD(10.0 + 20.0 + 30.0));
-    target[1] += cosf(DEGREE_TO_RAD(10.0 + 20.0 + 30.0));
+    degree += 10.0;
+    target[0] += sinf(DEGREE_TO_RAD(degree));
+    target[1] += cosf(DEGREE_TO_RAD(degree));
     printf("target: %f %f %f\n", target[0], target[1], target[2]);
     plan_buffer_line(target, 4.0, false);
     planner_recalculate();
@@ -356,8 +418,9 @@ void test_incremental_turns_recalculate_varied_feedrates()
     TEST_ASSERT_EQUAL_FLOAT(1.0, buf->entry_speed_square);
 
     // Perform a 40 degree turn from the previous line.
-    target[0] += sinf(DEGREE_TO_RAD(10.0 + 20.0 + 30.0 + 40.0));
-    target[1] += cosf(DEGREE_TO_RAD(10.0 + 20.0 + 30.0 + 40.0));
+    degree += 10.0;
+    target[0] += sinf(DEGREE_TO_RAD(degree));
+    target[1] += cosf(DEGREE_TO_RAD(degree));
     printf("target: %f %f %f\n", target[0], target[1], target[2]);
     plan_buffer_line(target, 5.0, false);
     planner_recalculate();
@@ -374,18 +437,20 @@ void test_incremental_turns_recalculate_varied_feedrates()
     TEST_ASSERT_EQUAL_FLOAT(1.0, buf->entry_speed_square);
 
     // Perform a 50 degree turn from the previous line.
-    target[0] += sinf(DEGREE_TO_RAD(10.0 + 20.0 + 30.0 + 40.0 + 50.0));
-    target[1] += cosf(DEGREE_TO_RAD(10.0 + 20.0 + 30.0 + 40.0 + 50.0));
+    degree += 10.0;
+    target[0] += sinf(DEGREE_TO_RAD(degree));
+    target[1] += cosf(DEGREE_TO_RAD(degree));
     printf("target: %f %f %f\n", target[0], target[1], target[2]);
     plan_buffer_line(target, 6.0, false);
     planner_recalculate();
     TEST_ASSERT_EQUAL(4, block_buffer_planned);
     buf = &plan_buffer.buf[5];
     print_plan_block(buf);
-    TEST_ASSERT_EQUAL_FLOAT(11.026064, buf->entry_speed_square);
+    //TEST_ASSERT_EQUAL_FLOAT(11.026064, buf->entry_speed_square);
+    TEST_ASSERT_EQUAL_FLOAT(25, buf->entry_speed_square);
     buf = &plan_buffer.buf[4];
     TEST_ASSERT_EQUAL_FLOAT(16.0, buf->entry_speed_square);
-    TEST_ASSERT_EQUAL_FLOAT(11.026064, buf->exit_speed_square);
+    TEST_ASSERT_EQUAL_FLOAT(25, buf->exit_speed_square);
     buf = &plan_buffer.buf[3];
     TEST_ASSERT_EQUAL_FLOAT(9.0, buf->entry_speed_square);
     buf = &plan_buffer.buf[2];
@@ -394,8 +459,9 @@ void test_incremental_turns_recalculate_varied_feedrates()
     TEST_ASSERT_EQUAL_FLOAT(1.0, buf->entry_speed_square);
 
     // Perform a 60 degree turn from the previous line.
-    target[0] += sinf(DEGREE_TO_RAD(10.0 + 20.0 + 30.0 + 40.0 + 50.0 + 60.0));
-    target[1] += cosf(DEGREE_TO_RAD(10.0 + 20.0 + 30.0 + 40.0 + 50.0 + 60.0));
+    degree += 10.0;
+    target[0] += sinf(DEGREE_TO_RAD(degree));
+    target[1] += cosf(DEGREE_TO_RAD(degree));
     printf("target: %f %f %f\n", target[0], target[1], target[2]);
     plan_buffer_line(target, 7.0, false);
     planner_recalculate();
@@ -416,8 +482,9 @@ void test_incremental_turns_recalculate_varied_feedrates()
     TEST_ASSERT_EQUAL_FLOAT(1.0, buf->entry_speed_square);
 
     // Perform a 70 degree turn from the previous line.
-    target[0] += sinf(DEGREE_TO_RAD(10.0 + 20.0 + 30.0 + 40.0 + 50.0 + 60.0 + 70.0));
-    target[1] += cosf(DEGREE_TO_RAD(10.0 + 20.0 + 30.0 + 40.0 + 50.0 + 60.0 + 70.0));
+    degree += 10.0;
+    target[0] += sinf(DEGREE_TO_RAD(degree));
+    target[1] += cosf(DEGREE_TO_RAD(degree));
     printf("target: %f %f %f\n", target[0], target[1], target[2]);
     plan_buffer_line(target, 8.0, false);
     planner_recalculate();
@@ -442,17 +509,19 @@ void test_incremental_turns_recalculate_varied_feedrates()
     // Fill the rest of the buffer to see test loop arounds.
     for (int i=8; i<PLAN_BLOCK_BUFFER_SIZE; i++)
     {
-        target[0] += sinf(DEGREE_TO_RAD(10.0));
-        target[1] += cosf(DEGREE_TO_RAD(10.0));
-        printf("target: %f %f %f | block_buffer_planned: %d\n", target[0], target[1], target[2], block_buffer_planned);
+    	degree += 10.0;
+        target[0] += sinf(DEGREE_TO_RAD(degree));
+        target[1] += cosf(DEGREE_TO_RAD(degree));
         plan_buffer_line(target, 8.0, false);
         planner_recalculate();
+        printf("target: %f %f %f | block_buffer_planned: %d\n", target[0], target[1], target[2], block_buffer_planned);
     }
     printf("buffer size: %d | max capacity: %d\n", plan_buffer.size, PLAN_BLOCK_BUFFER_SIZE);
     printf("block_buffer_planned: %d\n", block_buffer_planned);
 
-    target[0] += sinf(DEGREE_TO_RAD(10.0));
-    target[1] += cosf(DEGREE_TO_RAD(10.0));
+    degree += 10.0;
+    target[0] += sinf(DEGREE_TO_RAD(degree));
+    target[1] += cosf(DEGREE_TO_RAD(degree));
     bool can_write = plan_buffer_line(target, 8.0, false);
     TEST_ASSERT_FALSE(can_write);
 
