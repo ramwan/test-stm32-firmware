@@ -1,0 +1,387 @@
+import json
+import struct
+
+"""
+Message structure:
+- byte [0] -> message type
+"""
+header_size = 1
+message_name_to_value = {
+    "Unknown": 0,
+    "Ping": 1,
+    "Ping_Reply": 2,
+    "Gcode_Line": 3,
+    "Gcode_Line_Reply": 4,
+    "Gcode_Capacity": 5,
+    "Gcode_Capacity_Reply": 6,
+    "Position": 7,
+    "Position_Reply": 8,
+    "Endstop_Status": 9,
+    "Endstop_Status_Reply": 10
+}
+message_value_to_name = {}
+for k, v in message_name_to_value.items():
+    message_value_to_name[v] = k
+
+class Base_Message:
+    def __init__(self):
+        pass
+
+    def expected_reply_type(self) -> str:
+        return None
+
+    def expected_reply_size(self) -> int:
+        return 0
+
+    def as_message(self) -> bytes:
+        return None
+
+    def __str__(self) -> str:
+        return None
+
+class Ping(Base_Message):
+    def __init__(self, *args, **kwargs):
+        pass
+
+    def expected_reply_type(self) -> str:
+        return "Ping_Reply"
+
+    def expected_reply_size(self) -> int:
+        return header_size
+
+    def as_message(self) -> bytes:
+        return bytes([header_size] + [message_name_to_value["Ping"]])
+
+    def __str__(self) -> str:
+        return '{"Ping": {}}'
+
+    def __repr__(self) -> str:
+        return self.__str__()
+
+    @staticmethod
+    def from_json(json_dict):
+        if len(json_dict.keys()) > 0:
+            raise RuntimeError(f"too many keys for Ping: {json_dict}")
+        return Ping()
+
+class Ping_Reply(Base_Message):
+    def __init__(self, *args, **kwargs):
+        pass
+
+    def as_message(self) -> bytes:
+        return bytes([header_size] + [message_name_to_value["Ping_Reply"]])
+
+    def __str__(self) -> str:
+        return '{"Ping_Reply": {}}'
+
+    def __repr__(self) -> str:
+        return self.__str__()
+
+    @staticmethod
+    def from_json(json_dict):
+        if len(json_dict.keys()) > 0:
+            raise RuntimeError(f"too many keys for Ping_Reply: {json_dict}")
+        return Ping_Reply()
+
+class Gcode_Line(Base_Message):
+    """
+    Message structure:
+    - header
+    - bytes [1:]  -> string Gcode line
+    """
+    def __init__(self, *args, **kwargs):
+        assert(len(kwargs["line"]) < 256)
+
+        self.type = message_name_to_value["Gcode_Line"]
+        self.line = kwargs["line"]
+
+    def expected_reply_type(self) -> str:
+        return "Gcode_Line_Reply"
+
+    def expected_reply_size(self) -> int:
+            return header_size + 1
+
+    def as_message(self) -> bytes:
+        m = [header_size + len(self.line)] + [message_name_to_value["Gcode_Line"]]
+        for c in self.line:
+            m.append(ord(c))
+        return bytes(m)
+
+    def __str__(self) -> str:
+        return f'{{"Gcode_Line": {{"line": "{self.line}"}}}}'
+
+    def __repr__(self) -> str:
+        return self.__str__()
+
+    @staticmethod
+    def from_json(json_dict):
+        if len(json_dict.keys()) != 1:
+            raise RuntimeError(f"wrong number of keys for Gcode_Line, requires 'line': {json_dict}")
+        if 'line' not in json_dict:
+            raise RuntimeError(f"incorrect key name, expected 'line': {json_dict}")
+        return Gcode_Line(line=json_dict['line'])
+
+class Gcode_Line_Reply(Base_Message):
+    """
+    Message structure:
+    - header
+    - byte [1] -> 0 or 1 indicating success/error
+    """
+    def __init__(self, *args, **kwargs):
+        self.parse_status = kwargs['parse_status']
+
+    def as_message(self) -> bytes:
+        return bytes([header_size + 1] + [message_name_to_value["Gcode_Line_Reply"]] + [self.parse_status])
+
+    def __str__(self) -> str:
+        return f'{{"Gcode_Line_Reply": {{"parse_status": {self.parse_status}}}}}'
+
+    def __repr__(self) -> str:
+        return self.__str__()
+
+    @staticmethod
+    def from_json(json_dict):
+        if len(json_dict.keys()) != 1:
+            raise RuntimeError(f"wrong number of keys for Gcode_Line_Reply: requires 'parse_status': {json_dict}")
+        if 'parse_status' not in json_dict:
+            raise RuntimeError(f"incorrect key name, expected 'parse_status': {json_dict}")
+        return Gcode_Line_Reply(parse_status=json_dict['parse_status'])
+
+class Gcode_Capacity(Base_Message):
+    """
+    This message also can serve as a heartbeat message.
+    """
+    def __init__(self, *args, **kwargs):
+        pass
+
+    def as_message(self) -> bytes:
+        return bytes([header_size] + [message_name_to_value["Gcode_Capacity"]])
+
+    def expected_reply_type(self) -> str:
+        return "Gcode_Capacity_Reply"
+
+    def expected_reply_size(self) -> int:
+            return header_size + 1
+
+    def __str__(self) -> str:
+        return '{"Gcode_Capacity": {}}'
+
+    def __repr__(self) -> str:
+        return self.__str__()
+
+    @staticmethod
+    def from_json(json_dict):
+        if len(json_dict.keys()) > 0:
+            raise RuntimeError(f"wrong number of keys for Gcode_Capacity, should be 0: {json_dict}")
+        return Gcode_Capacity()
+
+class Gcode_Capacity_Reply(Base_Message):
+    """
+    Message structure:
+    - header
+    - byte[1] -> gcode buffer capacity remaining
+    """
+    def __init__(self, *args, **kwargs):
+        self.capacity = kwargs['capacity']
+
+    def as_message(self) -> bytes:
+        return bytes([header_size + 1] + [message_name_to_value["Gcode_Capacity_Reply"]] + [self.capacity])
+
+    def __str__(self) -> str:
+        return f'{{"Gcode_Capacity_Reply": {{"capacity": {self.capacity}}}}}'
+
+    def __repr__(self) -> str:
+        return self.__str__()
+
+    @staticmethod
+    def from_json(json_dict):
+        if len(json_dict.keys()) != 1:
+            raise RuntimeError(f"wrong number of keys for Gcode_Capacity_Reply, expected 'capacity': {json_dict}")
+        if 'capacity' not in json_dict:
+            raise RuntimeError(f"incorrect key name, expected 'capacity': {json_dict}")
+        return Gcode_Capacity_Reply(capacity=json_dict['capacity'])
+
+class Position(Base_Message):
+    """
+    """
+    def __init__(self, *args, **kwargs):
+        pass
+
+    def as_message(self) -> bytes:
+        return bytes([header_size] + [message_name_to_value["Position"]])
+
+    def expected_reply_type(self) -> str:
+        return "Position_Reply"
+
+    def expected_reply_size(self) -> int:
+            return header_size + 12
+
+    def __str__(self) -> str:
+        return '{"Position": {}}'
+
+    def __repr__(self) -> str:
+        return self.__str__()
+
+    @staticmethod
+    def from_json(json_dict):
+        if len(json_dict.keys()) > 0:
+            raise RuntimeError(f"wrong number of keys for Position, should be 0: {json_dict}")
+        return Position()
+
+class Position_Reply(Base_Message):
+    """
+    """
+    def __init__(self, *args, **kwargs):
+        self.x = struct.unpack('f', kwargs['x'])[0]
+        self.y = struct.unpack('f', kwargs['y'])[0]
+        self.z = struct.unpack('f', kwargs['z'])[0]
+
+    def as_message(self) -> bytes:
+        return bytes([header_size] + [message_name_to_value["Position_Reply"]])
+
+    def expected_reply_type(self) -> str:
+        return "Position_Reply"
+
+    def __str__(self) -> str:
+        return f'{{"Position_Reply": {{"x": {self.x}, "y": {self.y}, "z": {self.z}}}}}'
+
+    def __repr__(self) -> str:
+        return self.__str__()
+
+    @staticmethod
+    def from_json(json_dict):
+        if len(json_dict.keys()) != 3:
+            raise RuntimeError(f"wrong number of keys for Position_Reply, should be 'x', 'y', 'z': {json_dict}")
+        if 'x' not in json_dict or 'y' not in json_dict or 'z' not in json_dict:
+            raise RuntimeError(f"missing fields in Position_Reply, expecting 'x', 'y', 'z': {json_dict}")
+        return Position_Reply(x=struct.pack('f', float(json_dict['x'])),
+                              y=struct.pack('f', float(json_dict['y'])),
+                              z=struct.pack('f', float(json_dict['z'])))
+
+class Endstop(Base_Message):
+    """
+    """
+    def __init__(self, *args, **kwargs):
+        pass
+
+    def as_message(self) -> bytes:
+        return bytes([header_size] + [message_name_to_value["Endstop"]])
+
+    def expected_reply_type(self) -> str:
+        return "Endstop_Reply"
+
+    def expected_reply_size(self) -> int:
+            return header_size + 1
+
+    def __str__(self) -> str:
+        return '{"Endstop": {}}'
+
+    def __repr__(self) -> str:
+        return self.__str__()
+
+    @staticmethod
+    def from_json(json_dict):
+        if len(json_dict.keys()) > 0:
+            raise RuntimeError(f"wrong number of keys for Endstop, should be 0: {json_dict}")
+        return Endstop()
+
+class Endstop_Reply(Base_Message):
+    """
+    """
+    def __init__(self, *args, **kwargs):
+        self.x = kwargs['x']
+        self.y = kwargs['y']
+        self.z = kwargs['z']
+
+    def as_message(self) -> bytes:
+        b = 0
+        if self.x:
+            b |= 1<<8
+        if self.y:
+            b |= 1<<7
+        if self.z:
+            b |= 1<<6
+        return bytes([header_size] + [message_name_to_value["Endstop_Reply"]] + [b])
+
+    def expected_reply_type(self) -> str:
+        return "Endstop_Reply"
+
+    def __str__(self) -> str:
+        return f'{{"Endstop_Reply": {{"x": {self.x}, "y": {self.y}, "z": {self.z}}}}}'
+
+    def __repr__(self) -> str:
+        return self.__str__()
+
+    @staticmethod
+    def from_json(json_dict):
+        if len(json_dict.keys()) != 3:
+            raise RuntimeError(f"wrong number of keys for Endstop_Reply, should be 'x', 'y', 'z': {json_dict}")
+        if 'x' not in json_dict or 'y' not in json_dict or 'z' not in json_dict:
+            raise RuntimeError(f"missing fields in Endstop_Reply, expecting 'x', 'y', 'z': {json_dict}")
+        return Endstop_Reply(x=int(json_dict['x']),
+                             y=int(json_dict['y']),
+                             z=int(json_dict['z']))
+
+######################################################################################
+
+def parse_message_type(b: int) -> str:
+    if b not in message_value_to_name:
+        return None
+    return message_value_to_name[b]
+
+def message_bytes_to_object(msg: bytes):
+    if len(msg) < 2:
+        return None
+
+    t = parse_message_type(msg[1])
+    if t is None:
+        return None
+    elif t == "Ping":
+        return Ping()
+    elif t == "Ping_Reply":
+        return Ping_Reply()
+    elif t == "Gcode_Line":
+        return Gcode_Line(line=msg[2:])
+    elif t == "Gcode_Line_Reply":
+        return Gcode_Line_Reply(parse_status=msg[2])
+    elif t == "Gcode_Capacity":
+        return Gcode_Capacity()
+    elif t == "Gcode_Capacity_Reply":
+        return Gcode_Capacity_Reply(capacity=msg[2])
+    elif t == "Position":
+        return Position()
+    elif t == "Position_Reply":
+        return Position_Reply(x=msg[2:6], y=msg[6:10], z=msg[10:14])
+    elif t == "Endstop":
+        return Endstop()
+    elif t == "Endstop_Reply":
+        return Endstop_Reply(x=msg[2]&(1<<8), y=msg[2]&(1<<7), z=msg[2]&(1<<6))
+
+def string_to_message_object(s: str):
+    j = json.loads(s)
+    if len(j.keys()) > 1:
+        raise RuntimeError(f"invalid string: {s}")
+
+    k = list(j.keys())[0]
+    if k == "Ping":
+        return Ping.from_json(j[k])
+    elif k == "Ping_Reply":
+        return Ping_Reply.from_json(j[k])
+    elif k == "Gcode_Line":
+        return Gcode_Line.from_json(j[k])
+    elif k == "Gcode_Line_Reply":
+        return Gcode_Line_Reply.from_json(j[k])
+    elif k == "Gcode_Capacity":
+        return Gcode_Capacity.from_json(j[k])
+    elif k == "Gcode_Capacity_Reply":
+        return Gcode_Capacity_Reply.from_json(j[k])
+    elif k == "Position":
+        return Position.from_json(j[k])
+    elif k == "Position_Reply":
+        return Position_Reply.from_json(j[k])
+    elif k == "Endstop":
+        return Endstop.from_json(j[k])
+    elif k == "Endstop_Reply":
+        return Endstop_Reply.from_json(j[k])
+
+    return None
