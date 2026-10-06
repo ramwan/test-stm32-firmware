@@ -17,12 +17,14 @@ class Buffer:
 
         self.tab_completion_mode = False
 
-        # Track where our cursor is at the start of a new user input
-        self.input_start_cursor_pos = self.current_cursor_pos()
-
         # Enable line wrapping
+        sys.stdout.write('\x1b[H')
+        sys.stdout.write('\x1b[0J')
         sys.stdout.write('\x1b[=7h')
         sys.stdout.flush()
+
+         # Track where our cursor is at the start of a new user input
+        self.input_start_cursor_pos = self.current_cursor_pos()
 
     def clear_after_cursor(self):
         sys.stdout.write('\x1b[0J')
@@ -59,7 +61,7 @@ class Buffer:
     def read_char(self):
         c = msvcrt.getwch()
         s = os.get_terminal_size()
-        
+
         if c == '\x03': # Ctrl + c
             self.exit = True
             self.set_cursor_position(self.input_start_cursor_pos[0], self.input_start_cursor_pos[1])
@@ -113,7 +115,9 @@ class Buffer:
 
         # Check what commands we can match
         self.clear_after_cursor()
-        pattern = re.compile(f'^{self.user_input[len(self.prompt):]}.*')
+        input_to_search = self.user_input.split()[0]
+        # TODO: need to sanitise input so it doesn't crash upon reading a regex special character
+        pattern = re.compile(f'^{input_to_search[len(self.prompt):]}.*')
         tab_complete_options = []
 
         # Check against commands
@@ -130,11 +134,22 @@ class Buffer:
 
         if len(tab_complete_options) == 0:
             tab_complete_options = ["[No known commands]"]
+        elif len(tab_complete_options) < 5:
+            # If there's less than 5 options then we can display the parameters required.
+            action_to_params = {}
+            tmp_options = []
+            for opt in tab_complete_options:
+                if opt not in mt.message_name_to_params:
+                    tmp_options.append(f'{opt}({commands.command_name_to_params[opt]})')
+                else:
+                    tmp_options.append(f'{opt}({mt.message_name_to_params[opt]})')
+            tab_complete_options = tmp_options
 
         tab_complete_options = sorted(tab_complete_options)
         return sorted(tab_complete_options)
 
 
+# Local module testing
 if __name__ == "__main__":
     b = Buffer()
     sys.stdout.write(f'{b.prompt}')

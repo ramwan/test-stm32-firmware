@@ -19,6 +19,7 @@ message_name_to_value = {
     "Endstop_Status": 9,
     "Endstop_Status_Reply": 10
 }
+# message_name_to_params defined at end of file
 message_value_to_name = {}
 for k, v in message_name_to_value.items():
     message_value_to_name[v] = k
@@ -38,6 +39,10 @@ class Base_Message:
 
     def __str__(self) -> str:
         return None
+    
+    @staticmethod
+    def params_list() -> str:
+        return "N/A"
 
 class Ping(Base_Message):
     def __init__(self, *args, **kwargs):
@@ -121,6 +126,10 @@ class Gcode_Line(Base_Message):
             raise RuntimeError(f"incorrect key name, expected 'line': {json_dict}")
         return Gcode_Line(line=json_dict['line'])
 
+    @staticmethod
+    def params_list() -> str:
+        return "gcode_line(:string)"
+
 class Gcode_Line_Reply(Base_Message):
     """
     Message structure:
@@ -146,6 +155,10 @@ class Gcode_Line_Reply(Base_Message):
         if 'parse_status' not in json_dict:
             raise RuntimeError(f"incorrect key name, expected 'parse_status': {json_dict}")
         return Gcode_Line_Reply(parse_status=json_dict['parse_status'])
+
+    @staticmethod
+    def params_list() -> str:
+        return "parse_status(:bool)"
 
 class Gcode_Capacity(Base_Message):
     """
@@ -175,6 +188,10 @@ class Gcode_Capacity(Base_Message):
             raise RuntimeError(f"wrong number of keys for Gcode_Capacity, should be 0: {json_dict}")
         return Gcode_Capacity()
 
+    @staticmethod
+    def params_list() -> str:
+        return "N/A"
+
 class Gcode_Capacity_Reply(Base_Message):
     """
     Message structure:
@@ -200,6 +217,10 @@ class Gcode_Capacity_Reply(Base_Message):
         if 'capacity' not in json_dict:
             raise RuntimeError(f"incorrect key name, expected 'capacity': {json_dict}")
         return Gcode_Capacity_Reply(capacity=json_dict['capacity'])
+
+    @staticmethod
+    def params_list() -> str:
+        return "capacity(:int8_t)"
 
 class Position(Base_Message):
     """
@@ -258,23 +279,27 @@ class Position_Reply(Base_Message):
                               y=struct.pack('f', float(json_dict['y'])),
                               z=struct.pack('f', float(json_dict['z'])))
 
-class Endstop(Base_Message):
+    @staticmethod
+    def params_list() -> str:
+        return "x(:float) y(:float) z(:float)"
+
+class Endstop_Status(Base_Message):
     """
     """
     def __init__(self, *args, **kwargs):
         pass
 
     def as_message(self) -> bytes:
-        return bytes([header_size] + [message_name_to_value["Endstop"]])
+        return bytes([header_size] + [message_name_to_value["Endstop_Status"]])
 
     def expected_reply_type(self) -> str:
-        return "Endstop_Reply"
+        return "Endstop_Status_Reply"
 
     def expected_reply_size(self) -> int:
             return header_size + 1
 
     def __str__(self) -> str:
-        return '{"Endstop": {}}'
+        return '{"Endstop_Status": {}}'
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -283,9 +308,9 @@ class Endstop(Base_Message):
     def from_json(json_dict):
         if len(json_dict.keys()) > 0:
             raise RuntimeError(f"wrong number of keys for Endstop, should be 0: {json_dict}")
-        return Endstop()
+        return Endstop_Status()
 
-class Endstop_Reply(Base_Message):
+class Endstop_Status_Reply(Base_Message):
     """
     """
     def __init__(self, *args, **kwargs):
@@ -301,13 +326,13 @@ class Endstop_Reply(Base_Message):
             b |= 1<<7
         if self.z:
             b |= 1<<6
-        return bytes([header_size] + [message_name_to_value["Endstop_Reply"]] + [b])
+        return bytes([header_size] + [message_name_to_value["Endstop_Status_Reply"]] + [b])
 
     def expected_reply_type(self) -> str:
-        return "Endstop_Reply"
+        return "Endstop_Status_Reply"
 
     def __str__(self) -> str:
-        return f'{{"Endstop_Reply": {{"x": {self.x}, "y": {self.y}, "z": {self.z}}}}}'
+        return f'{{"Endstop_Status_Reply": {{"x": {self.x}, "y": {self.y}, "z": {self.z}}}}}'
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -321,6 +346,26 @@ class Endstop_Reply(Base_Message):
         return Endstop_Reply(x=int(json_dict['x']),
                              y=int(json_dict['y']),
                              z=int(json_dict['z']))
+
+    @staticmethod
+    def params_list() -> str:
+        return "x(:bool) y(:bool) z(:bool)"
+
+######################################################################################
+
+message_name_to_params = {
+    "Unknown": "[N/A]",
+    "Ping": Ping.params_list(),
+    "Ping_Reply": Ping_Reply.params_list(),
+    "Gcode_Line": Gcode_Line.params_list(),
+    "Gcode_Line_Reply": Gcode_Line_Reply.params_list(),
+    "Gcode_Capacity": Gcode_Capacity.params_list(),
+    "Gcode_Capacity_Reply": Gcode_Capacity_Reply.params_list(),
+    "Position": Position.params_list(),
+    "Position_Reply": Position_Reply.params_list(),
+    "Endstop_Status": Endstop_Status.params_list(),
+    "Endstop_Status_Reply": Endstop_Status_Reply.params_list()
+}
 
 ######################################################################################
 
