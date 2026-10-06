@@ -3,12 +3,14 @@ import sys
 import time
 
 import message_types as mt
+import term_manipulator as tm
 
 port = 'COM5'
 baud_rate = 9600
 gcode_file = []
 current_line = 0
 ser = None
+startup_message = ""
 
 try:
     ser = serial.Serial(port, baud_rate, timeout=0)
@@ -19,19 +21,20 @@ try:
         if len(b) == 0 and len(result) > 0:
             break
         result += b
-    print(result)
+    startup_message = result
 except serial.SerialException:
-    print(f"unable to connect to {port}")
+    startup_message = f"unable to connect to {port}"
 
 def loop(ser):
     global gcode_file
 
-    while True:
+    buffer = tm.Buffer(startup_message=startup_message)
+    while True and not buffer.exit:
         try:
-            # TODO: maybe look to use an actual REPL,
-            #       something like `easyREPL`, mainly for tab-completion.
-            #       Could also look to do something simple with the 'msvcrt' python package.
-            s = input('>> ')
+            s = buffer.read_line()
+            if s is None:
+                continue
+            
             if s == 'clear_buffer':
                 ser.reset_input_buffer()
                 continue
