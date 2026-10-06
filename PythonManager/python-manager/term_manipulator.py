@@ -5,20 +5,33 @@ import os
 import re
 import sys
 
+import message_types as mt
+import commands
+
 class Buffer:
     def __init__(self):
         self.buffer = []
         self.exit = False
         self.prompt = '>>'
         self.user_input = f'{self.prompt}'
-        self.info_buffer = []
-        self.command_cursor_pos = self.cursorPos()
+
+        self.tab_completion_mode = False
+
+        # Track where our cursor is at the start of a new user input
+        self.command_cursor_pos = self.cursor_pos()
 
         # Enable line wrapping
         sys.stdout.write('\x1b[=7h')
         sys.stdout.flush()
 
-    def cursorPos(self):
+    def clear_after_cursor(self):
+        sys.stdout.write('\x1b[0J')
+        sys.stdout.flush()
+
+    """ 
+    Get our current cursor location
+    """
+    def cursor_pos(self):
         old_stdin_mode = ctypes.wintypes.DWORD()
         old_stdout_mode = ctypes.wintypes.DWORD()
         kernel32 = ctypes.windll.kernel32
@@ -41,55 +54,78 @@ class Buffer:
         return [-1, -1]
 
     def read_char(self):
-        # Track where our cursor is at the start of a new user input
-        if self.command_cursor_pos is None:
-            self.command_cursor_pos = self.cursorPos()
-
         c = msvcrt.getwch()
         s = os.get_terminal_size()
-        line_clear_cond = 1
         
         if c == '\x03': # Ctrl + c
             self.exit = True
+            self.reset_cursor_position()
+            self.clear_after_cursor()
             return
         elif c == '\n' or c == '\r': # windows uses \r
-            self.command_cursor_pos = None
-            self.info_buffer = []
             self.buffer += self.user_input
             self.user_input = f'{self.prompt}'
 
-            sys.stdout.write('\n')
+            sys.stdout.write(f'\n{self.prompt}')
+            self.clear_after_cursor()
             sys.stdout.flush()
+
+            self.command_cursor_pos = self.cursor_pos()
+            self.command_cursor_pos[0] = 0
             return
         elif c == '\b':
-            line_clear_cond = -1
-            if len(self.user_input) > 0:
+            if len(self.user_input) > len(self.prompt):
                 self.user_input = self.user_input[:-1]
         elif c == '\t':
-            # Don't repeat print suggested commands
-            if len(self.info_buffer) > 0:
-                return
-            
-            self.info_buffer = ["[No known commands]"]
-            sys.stdout.write('\n')
-            for line in self.info_buffer:
-                sys.stdout.write(line)
-            sys.stdout.flush()
-            return
+            self.tab_completion_mode ^= True
         else:
             self.user_input += c
 
-        sys.stdout.write(f'\x1b[{self.command_cursor_pos[1]};{self.command_cursor_pos[0]}H')
-        sys.stdout.write('\x1b[0J')
-
+        self.reset_cursor_position()
+        self.clear_after_cursor()
         sys.stdout.write(f'{self.user_input}')
         sys.stdout.flush()
 
-    def render(self):
-        pass
+        # Done with regular printing
+        if not self.tab_completion_mode:
+            return
+        self.tab_completion_options()
 
-b = Buffer()
-sys.stdout.write(f'{b.prompt}')
-sys.stdout.flush()
-while not b.exit:
-    b.read_char()
+    def reset_cursor_position(self):
+        sys.stdout.write(f'\x1b[{self.command_cursor_pos[1]};{self.command_cursor_pos[0]}H')
+        sys.stdout.flush()
+
+    def tab_completion_options(self):
+        # Check what commands we can match
+        self.clear_after_cursor()
+        pattern = re.compile(f'^{self.user_input[len(self.prompt):]}.*')
+        tab_complete_options = []
+
+        # Check against commands
+        for k in commands.command_name.keys():
+            is_match = re.match(pattern, k)
+            if is_match is not None:
+                tab_complete_options.append(k)
+
+        # Check against messages
+        for k in mt.message_name_to_value.keys():
+            is_match = re.match(pattern, k)
+            if is_match is not None:
+                tab_complete_options.append(k)
+
+        if len(tab_complete_options) == 0:
+            tab_complete_options = ["[No known commands]"]
+
+        sys.stdout.write('\n')
+        for line in tab_complete_options:
+            sys.stdout.write(f'{line}\t')
+        sys.stdout.flush()
+        self.reset_cursor_position()
+
+
+if __name__ == "__main__":
+    b = Buffer()
+    sys.stdout.write(f'{b.prompt}')
+    sys.stdout.flush()
+    while not b.exit:
+        b.read_char()
