@@ -52,4 +52,21 @@ string_msg = '{"Endstop_Reply": {"x": 1, "y": 1, "z": 0}}'
 m = mt.string_to_message_object(string_msg)
 assert(str(m) == string_msg)
 
+print("-- checking parameter tokenisation")
+string_msg = 'test'
+m = mt.string_to_message_object(string_msg)
+assert(mt.tokenise_parameters(string_msg) == [string_msg])
+string_msg = 'test x'
+m = mt.string_to_message_object(string_msg)
+assert(mt.tokenise_parameters(string_msg) == ['test', 'x'])
+string_msg = 'test x=1'
+m = mt.string_to_message_object(string_msg)
+assert(mt.tokenise_parameters(string_msg) == ['test', 'x=1'])
+string_msg = 'test x="1 2 3"'
+m = mt.string_to_message_object(string_msg)
+assert(mt.tokenise_parameters(string_msg) == ['test', 'x="1 2 3"'])
+string_msg = 'test x=1 2 3'
+m = mt.string_to_message_object(string_msg)
+assert(mt.tokenise_parameters(string_msg) == ['test', 'x=1', '2', '3'])
+
 print("All tests passed!")

@@ -32,7 +32,8 @@ def loop(ser):
     while True and not buffer.exit:
         try:
             s = buffer.read_line()
-            if s is None:
+            buffer.render()
+            if s is None or s == '':
                 continue
             
             if s == 'clear_buffer':

@@ -46,7 +46,8 @@ class Base_Message:
 
 class Ping(Base_Message):
     def __init__(self, *args, **kwargs):
-        pass
+        if len(kwargs) > 0:
+            raise RuntimeError("too many arguments")
 
     def expected_reply_type(self) -> str:
         return "Ping_Reply"
@@ -71,7 +72,8 @@ class Ping(Base_Message):
 
 class Ping_Reply(Base_Message):
     def __init__(self, *args, **kwargs):
-        pass
+        if len(kwargs) > 0:
+            raise RuntimeError("too many arguments")
 
     def as_message(self) -> bytes:
         return bytes([header_size] + [message_name_to_value["Ping_Reply"]])
@@ -95,7 +97,10 @@ class Gcode_Line(Base_Message):
     - bytes [1:]  -> string Gcode line
     """
     def __init__(self, *args, **kwargs):
-        assert(len(kwargs["line"]) < 256)
+        if 'line' not in kwargs:
+            raise RuntimeError('missing argument: "line"')
+        if len(kwargs['line']) > 256:
+            raise RuntimeError('gcode line too long (> 256)')
 
         self.type = message_name_to_value["Gcode_Line"]
         self.line = kwargs["line"]
@@ -137,6 +142,9 @@ class Gcode_Line_Reply(Base_Message):
     - byte [1] -> 0 or 1 indicating success/error
     """
     def __init__(self, *args, **kwargs):
+        if 'parse_status' not in kwargs:
+            raise RuntimeError('missing argument: "parse_status"')
+        
         self.parse_status = kwargs['parse_status']
 
     def as_message(self) -> bytes:
@@ -165,7 +173,8 @@ class Gcode_Capacity(Base_Message):
     This message also can serve as a heartbeat message.
     """
     def __init__(self, *args, **kwargs):
-        pass
+        if len(kwargs) > 0:
+            raise RuntimeError("too many arguments")
 
     def as_message(self) -> bytes:
         return bytes([header_size] + [message_name_to_value["Gcode_Capacity"]])
@@ -199,6 +208,9 @@ class Gcode_Capacity_Reply(Base_Message):
     - byte[1] -> gcode buffer capacity remaining
     """
     def __init__(self, *args, **kwargs):
+        if 'capacity' not in kwargs:
+            raise RuntimeError('missing argument: "capacity"')
+
         self.capacity = kwargs['capacity']
 
     def as_message(self) -> bytes:
@@ -226,7 +238,8 @@ class Position(Base_Message):
     """
     """
     def __init__(self, *args, **kwargs):
-        pass
+        if len(kwargs) > 0:
+            raise RuntimeError("too many arguments")
 
     def as_message(self) -> bytes:
         return bytes([header_size] + [message_name_to_value["Position"]])
@@ -253,6 +266,13 @@ class Position_Reply(Base_Message):
     """
     """
     def __init__(self, *args, **kwargs):
+        if 'x' not in kwargs:
+            raise RuntimeError('missing argument: "x"')
+        if 'y' not in kwargs:
+            raise RuntimeError('missing argument: "y"')
+        if 'z' not in kwargs:
+            raise RuntimeError('missing argument: "z"')
+
         self.x = struct.unpack('f', kwargs['x'])[0]
         self.y = struct.unpack('f', kwargs['y'])[0]
         self.z = struct.unpack('f', kwargs['z'])[0]
@@ -287,7 +307,8 @@ class Endstop_Status(Base_Message):
     """
     """
     def __init__(self, *args, **kwargs):
-        pass
+        if len(kwargs) > 0:
+            raise RuntimeError("too many arguments")
 
     def as_message(self) -> bytes:
         return bytes([header_size] + [message_name_to_value["Endstop_Status"]])
@@ -314,6 +335,13 @@ class Endstop_Status_Reply(Base_Message):
     """
     """
     def __init__(self, *args, **kwargs):
+        if 'x' not in kwargs:
+            raise RuntimeError('missing argument: "x"')
+        if 'y' not in kwargs:
+            raise RuntimeError('missing argument: "y"')
+        if 'z' not in kwargs:
+            raise RuntimeError('missing argument: "z"')
+
         self.x = kwargs['x']
         self.y = kwargs['y']
         self.z = kwargs['z']
@@ -343,9 +371,9 @@ class Endstop_Status_Reply(Base_Message):
             raise RuntimeError(f"wrong number of keys for Endstop_Reply, should be 'x', 'y', 'z': {json_dict}")
         if 'x' not in json_dict or 'y' not in json_dict or 'z' not in json_dict:
             raise RuntimeError(f"missing fields in Endstop_Reply, expecting 'x', 'y', 'z': {json_dict}")
-        return Endstop_Reply(x=int(json_dict['x']),
-                             y=int(json_dict['y']),
-                             z=int(json_dict['z']))
+        return Endstop_Status_Reply(x=int(json_dict['x']),
+                                    y=int(json_dict['y']),
+                                    z=int(json_dict['z']))
 
     @staticmethod
     def params_list() -> str:
@@ -398,35 +426,64 @@ def message_bytes_to_object(msg: bytes):
     elif t == "Position_Reply":
         return Position_Reply(x=msg[2:6], y=msg[6:10], z=msg[10:14])
     elif t == "Endstop":
-        return Endstop()
+        return Endstop_Status()
     elif t == "Endstop_Reply":
-        return Endstop_Reply(x=msg[2]&(1<<8), y=msg[2]&(1<<7), z=msg[2]&(1<<6))
+        return Endstop_Status_Reply(x=msg[2]&(1<<8), y=msg[2]&(1<<7), z=msg[2]&(1<<6))
 
-def string_to_message_object(s: str):
-    j = json.loads(s)
-    if len(j.keys()) > 1:
-        raise RuntimeError(f"invalid string: {s}")
+def tokenise_parameters(s: str) -> list:
+    l = []
+    curr = ''
+    double_quote = False
+    single_quote = False
+    for c in s:
+        if c == ' ':
+            if double_quote or single_quote:
+                curr += c
+            else:
+                l.append(curr)
+                curr = ''
+        elif c == '"':
+            double_quote ^= True
+        elif c == "'":
+            single_quote ^= True
+        else:
+            curr += c
+    if curr != '':
+        l.append(curr)
+    return l
 
-    k = list(j.keys())[0]
-    if k == "Ping":
-        return Ping.from_json(j[k])
-    elif k == "Ping_Reply":
-        return Ping_Reply.from_json(j[k])
-    elif k == "Gcode_Line":
-        return Gcode_Line.from_json(j[k])
-    elif k == "Gcode_Line_Reply":
-        return Gcode_Line_Reply.from_json(j[k])
-    elif k == "Gcode_Capacity":
-        return Gcode_Capacity.from_json(j[k])
-    elif k == "Gcode_Capacity_Reply":
-        return Gcode_Capacity_Reply.from_json(j[k])
-    elif k == "Position":
-        return Position.from_json(j[k])
-    elif k == "Position_Reply":
-        return Position_Reply.from_json(j[k])
-    elif k == "Endstop":
-        return Endstop.from_json(j[k])
-    elif k == "Endstop_Reply":
-        return Endstop_Reply.from_json(j[k])
+def string_to_message_object(s: str):    
+    parts = tokenise_parameters(s)
+    params = dict()
+    if len(parts) > 1:
+        for part in parts[1:]:
+            elems = part.split('=', maxsplit=1)
+            if len(elems) <= 1:
+                raise RuntimeError(f'parameter missing value ({part})')
+            params[elems[0]] = elems[1]
+
+    try:
+        if parts[0] == "Ping":
+            return Ping(**params)
+        elif parts[0] == "Ping_Reply":
+            return Ping_Reply(**params)
+        elif parts[0] == "Gcode_Line":
+            return Gcode_Line(**params)
+        elif parts[0] == "Gcode_Line_Reply":
+            return Gcode_Line_Reply(**params)
+        elif parts[0] == "Gcode_Capacity":
+            return Gcode_Capacity(**params)
+        elif parts[0] == "Gcode_Capacity_Reply":
+            return Gcode_Capacity_Reply(**params)
+        elif parts[0] == "Position":
+            return Position(**params)
+        elif parts[0] == "Position_Reply":
+            return Position_Reply(**params)
+        elif parts[0] == "Endstop":
+            return Endstop_Status(**params)
+        elif parts[0] == "Endstop_Reply":
+            return Endstop_Status_Reply(**params)
+    except RuntimeError as e:
+        print(e)
 
     return None

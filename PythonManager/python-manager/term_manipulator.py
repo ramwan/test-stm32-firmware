@@ -20,12 +20,12 @@ class Buffer:
         sys.stdout.write('\x1b[H')
         sys.stdout.write('\x1b[0J')
         sys.stdout.write('\x1b[=7h')
-        sys.stdout.write(f'{startup_message}\n{self.prompt}')
-        sys.stdout.flush()
+        sys.stdout.write(f'{startup_message}\n')
 
          # Track where our cursor is at the start of a new user input
         self.input_start_cursor_pos = self.current_cursor_pos()
-        
+        sys.stdout.write(f'{self.prompt}')
+        sys.stdout.flush()
 
     def clear_after_cursor(self):
         sys.stdout.write('\x1b[0J')
@@ -56,6 +56,9 @@ class Buffer:
             return [int(res.group("x")), int(res.group("y"))]
         return [-1, -1]
 
+    def output_lines(self):
+        pass
+
     """
     Read the next character and add it to the input buffer.
     Returns the current user input with the prompt stripped if a newline was pressed, otherwise None.
@@ -68,9 +71,8 @@ class Buffer:
             self.exit = True
             self.set_cursor_position(self.input_start_cursor_pos[0], self.input_start_cursor_pos[1])
             self.clear_after_cursor()
-            return None
         elif c == '\n' or c == '\r': # windows uses \r
-            self.buffer += self.user_input
+            self.buffer.append(self.user_input[len(self.prompt):])
             self.user_input = f'{self.prompt}'
 
             sys.stdout.write(f'\n{self.prompt}')
@@ -79,20 +81,21 @@ class Buffer:
 
             self.input_start_cursor_pos = self.current_cursor_pos()
             self.input_start_cursor_pos[0] = 0
-            return self.user_input[len(self.prompt):]
+
+            return self.buffer[-1]
         elif c == '\b':
             if len(self.user_input) > len(self.prompt):
                 self.user_input = self.user_input[:-1]
         elif c == '\t':
             self.tab_completion_mode ^= True
         elif ord(c) < 32 or ord(c) > 126: # outside printable character range
-            return None
+            pass
         else:
             self.user_input += c
 
         return None
 
-    def print_user_prompt(self):
+    def render(self):
         self.set_cursor_position(self.input_start_cursor_pos[0], self.input_start_cursor_pos[1])
         self.clear_after_cursor()
 
@@ -158,4 +161,4 @@ if __name__ == "__main__":
     b = Buffer()
     while not b.exit:
         b.read_line()
-        b.print_user_prompt()
+        b.render()
