@@ -1,6 +1,6 @@
 import serial
+import sys
 import time
-import threading
 
 import message_types as mt
 
@@ -9,6 +9,10 @@ baud_rate = 9600
 gcode_file = []
 current_line = 0
 ser = None
+
+sys.stdout.write("hello world\n")
+time.sleep(2)
+sys.stdout.write('\x1b[2J\x1b[H')
 
 try:
     ser = serial.Serial(port, baud_rate, timeout=0)
