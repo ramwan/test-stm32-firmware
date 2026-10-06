@@ -18,7 +18,7 @@ class Buffer:
         self.tab_completion_mode = False
 
         # Track where our cursor is at the start of a new user input
-        self.command_cursor_pos = self.cursor_pos()
+        self.input_start_cursor_pos = self.current_cursor_pos()
 
         # Enable line wrapping
         sys.stdout.write('\x1b[=7h')
@@ -31,7 +31,7 @@ class Buffer:
     """ 
     Get our current cursor location
     """
-    def cursor_pos(self):
+    def current_cursor_pos(self):
         old_stdin_mode = ctypes.wintypes.DWORD()
         old_stdout_mode = ctypes.wintypes.DWORD()
         kernel32 = ctypes.windll.kernel32
@@ -53,13 +53,16 @@ class Buffer:
             return [int(res.group("x")), int(res.group("y"))]
         return [-1, -1]
 
+    """
+    Read the next character and add it to the input buffer.
+    """
     def read_char(self):
         c = msvcrt.getwch()
         s = os.get_terminal_size()
         
         if c == '\x03': # Ctrl + c
             self.exit = True
-            self.reset_cursor_position()
+            self.set_cursor_position(self.input_start_cursor_pos[0], self.input_start_cursor_pos[1])
             self.clear_after_cursor()
             return
         elif c == '\n' or c == '\r': # windows uses \r
@@ -70,32 +73,44 @@ class Buffer:
             self.clear_after_cursor()
             sys.stdout.flush()
 
-            self.command_cursor_pos = self.cursor_pos()
-            self.command_cursor_pos[0] = 0
+            self.input_start_cursor_pos = self.current_cursor_pos()
+            self.input_start_cursor_pos[0] = 0
             return
         elif c == '\b':
             if len(self.user_input) > len(self.prompt):
                 self.user_input = self.user_input[:-1]
         elif c == '\t':
             self.tab_completion_mode ^= True
+        elif ord(c) < 32 or ord(c) > 126: # outside printable character range
+            return
         else:
-            self.user_input += c
+            self.user_input += c        
 
-        self.reset_cursor_position()
+    def print_user_prompt(self):
+        self.set_cursor_position(self.input_start_cursor_pos[0], self.input_start_cursor_pos[1])
         self.clear_after_cursor()
+
         sys.stdout.write(f'{self.user_input}')
         sys.stdout.flush()
 
-        # Done with regular printing
-        if not self.tab_completion_mode:
+        options = self.tab_completion_options()
+        if options is None:
             return
-        self.tab_completion_options()
+        
+        sys.stdout.write('\n')
+        for line in options:
+            sys.stdout.write(f'{line}\t')
+        sys.stdout.flush()
+        self.set_cursor_position(len(self.user_input)+1, self.input_start_cursor_pos[1])
 
-    def reset_cursor_position(self):
-        sys.stdout.write(f'\x1b[{self.command_cursor_pos[1]};{self.command_cursor_pos[0]}H')
+    def set_cursor_position(self, x, y):
+        sys.stdout.write(f'\x1b[{y};{x}H')
         sys.stdout.flush()
 
-    def tab_completion_options(self):
+    def tab_completion_options(self) -> list:
+        if not self.tab_completion_mode:
+            return None
+
         # Check what commands we can match
         self.clear_after_cursor()
         pattern = re.compile(f'^{self.user_input[len(self.prompt):]}.*')
@@ -116,11 +131,8 @@ class Buffer:
         if len(tab_complete_options) == 0:
             tab_complete_options = ["[No known commands]"]
 
-        sys.stdout.write('\n')
-        for line in tab_complete_options:
-            sys.stdout.write(f'{line}\t')
-        sys.stdout.flush()
-        self.reset_cursor_position()
+        tab_complete_options = sorted(tab_complete_options)
+        return sorted(tab_complete_options)
 
 
 if __name__ == "__main__":
@@ -129,3 +141,4 @@ if __name__ == "__main__":
     sys.stdout.flush()
     while not b.exit:
         b.read_char()
+        b.print_user_prompt()
