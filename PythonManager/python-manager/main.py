@@ -3,7 +3,7 @@ import sys
 
 import commands
 import message_types as mt
-import term_manipulator as tm
+import terminal_manager as tm
 
 port = 'COM5'
 baud_rate = 9600
@@ -33,23 +33,23 @@ if len(sys.argv) > 1:
         script = f.read().split('\n')
 
 # Loop
-with tm.Buffer(list(commands.command_name), list(mt.message_name_to_value.keys()),
+with tm.TerminalManager(list(commands.command_name), list(mt.message_name_to_value.keys()),
                 commands.command_name_to_params, mt.message_name_to_params,
-                startup_message=startup_message) as buffer:
-    commands.set_buffer(buffer)
+                startup_message=startup_message) as tmanager:
+    commands.set_terminal_manager(tmanager)
 
-    while not buffer.exit:
+    while not tmanager.exit:
         s = ''
         if len(script) > 0:
             if script_line < len(script):
-                s = buffer.put_line(script[script_line])
+                s = tmanager.put_line(script[script_line])
             else:
-                s = buffer.put_line('')
+                s = tmanager.put_line('')
             script_line += 1
         else:
-            s = buffer.read_line()
-            
-        buffer.render()
+            s = tmanager.read_line()
+
+        tmanager.render()
         if s is None or s == '':
             continue
         
@@ -58,21 +58,21 @@ with tm.Buffer(list(commands.command_name), list(mt.message_name_to_value.keys()
 
         m = mt.string_to_message_object(s)
         if ser is None:
-            buffer.output_line(f'(echo) ------> ({m})')
+            tmanager.output_line(f'(echo) ------> ({m})')
             continue
         
         w = ser.write(m.as_message())
-        buffer.output_line(f'------> ({w})', end='')
+        tmanager.output_line(f'------> ({w})', end='')
         if m is None:
-            buffer.output_line(m)
+            tmanager.output_line(m)
             continue
         else:
-            buffer.output_line(m.as_message())
+            tmanager.output_line(m.as_message())
 
         result = bytes()
         while len(result) == 0:
             result = ser.read(size=m.expected_reply_size()+1)
-        buffer.output_line(f'<------ ({len(result)}) {result}')
-        buffer.output_line(mt.message_bytes_to_object(result))
+        tmanager.output_line(f'<------ ({len(result)}) {result}')
+        tmanager.output_line(mt.message_bytes_to_object(result))
         
-    buffer.output_line("exiting...")
+    tmanager.output_line("exiting...")

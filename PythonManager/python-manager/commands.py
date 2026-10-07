@@ -1,8 +1,8 @@
 import message_types as mt
-import term_manipulator as tm
+import terminal_manager as tm
 import tokenise
 
-__buffer__ = None
+__terminal_manager__ = None
 __gcode_file__ = []
 
 command_name = [
@@ -10,18 +10,19 @@ command_name = [
     'exit',
     'help',
     'print_gcode_file',
-    'read_gcode_file'
+    'read_gcode_file',
+    'upload_gcode_file'
 ]
 
 def clear(args):
-    __buffer__.set_input_start_cursor_row(1)    
-    __buffer__.set_cursor_position(1, 1)
-    __buffer__.clear_after_cursor()
-    __buffer__.clear_user_input()
-    __buffer__.render()
+    __terminal_manager__.set_input_start_cursor_row(1)    
+    __terminal_manager__.set_cursor_position(1, 1)
+    __terminal_manager__.clear_after_cursor()
+    __terminal_manager__.clear_user_input()
+    __terminal_manager__.render()
 
 def exit(args):
-    __buffer__.set_exit()
+    __terminal_manager__.set_exit()
 
 def help(args):
     out = 'Commands:'
@@ -38,7 +39,7 @@ def help(args):
         out += f' {name},'
     out = out[:-1]
 
-    __buffer__.output_line(out)
+    __terminal_manager__.output_line(out)
 
 def print_gcode_file(args):
     start = 0
@@ -51,51 +52,55 @@ def print_gcode_file(args):
             elif splits[0] == "stop":
                 stop = int(splits[1])
             else:
-                __buffer__.output_line(f'unknown argument: ({arg})')
+                __terminal_manager__.output_line(f'unknown argument: ({arg})')
 
     if len(__gcode_file__) == 0:
-        __buffer__.output_line('[no gcode file read]')
+        __terminal_manager__.output_line('[no gcode file read]')
     else:
         for line in __gcode_file__[start:stop]:
-            __buffer__.output_line(line)
+            __terminal_manager__.output_line(line)
 
 def read_gcode_file(args):
     global __gcode_file__
-
     if len(args) == 1:
-        __buffer__.output_line(f'incorrect parameters: {command_name_to_params["read_gcode_file"]}, got ({{}})')
+        __terminal_manager__.output_line(f'incorrect parameters: {command_name_to_params["read_gcode_file"]}, got ({{}})')
         return
     if len(args) != 2:
-        __buffer__.output_line(f'incorrect parameters: {command_name_to_params["read_gcode_file"]}, got ({args[1]})')
+        __terminal_manager__.output_line(f'incorrect parameters: {command_name_to_params["read_gcode_file"]}, got ({args[1]})')
         return
 
     try:
         with open(args[1], mode='r', encoding='utf-8') as f:
             __gcode_file__ = f.read().split('\n')
-            __buffer__.output_line(f'read {args[1]}')
+            __terminal_manager__.output_line(f'read {args[1]}')
     except FileNotFoundError as e:
-        __buffer__.output_line(str(e))
+        __terminal_manager__.output_line(str(e))
+
+def upload_gcode_file(args):
+    pass
 
 commands = {
     'clear': clear,
     'exit': exit,
     'help': help,
     'print_gcode_file': print_gcode_file,
-    'read_gcode_file': read_gcode_file
+    'read_gcode_file': read_gcode_file,
+    'upload_gcode_file': upload_gcode_file
 }
 
 ######################################################################################
 
-def set_buffer(buffer: tm.Buffer):
-    global __buffer__
-    __buffer__ = buffer
+def set_terminal_manager(term_manager: tm.TerminalManager):
+    global __terminal_manager__
+    __terminal_manager__ = term_manager
 
 command_name_to_params = {
     'clear': 'N/A',
     'exit': 'N/A',
     'help': 'N/A',
     'print_gcode_file': '[optional]start(:uint) [optional]stop(:uint)',
-    'read_gcode_file': '(:string)'
+    'read_gcode_file': '(:string)',
+    'upload_gcode_File': 'N/A'
 }
 
 ######################################################################################
