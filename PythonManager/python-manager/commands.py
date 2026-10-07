@@ -1,7 +1,8 @@
 command_name = {
-    "clear": None,
-    "help": None,
-    "read": None
+    'clear': None,
+    'help': None,
+    'print_gcode_file': None,
+    'read_gcode_file': None
 }
 
 class Base_Command:
@@ -10,14 +11,15 @@ class Base_Command:
     
     @staticmethod
     def params_list() -> str:
-        return "N/A"
+        return 'N/A'
 
 ######################################################################################
 
 command_name_to_params = {
-    "help": "N/A",
-    "clear": "N/A",
-    "read": "file_name(:string)"
+    'help': 'N/A',
+    'clear': 'N/A',
+    'print_gcode_file': '[optional]start(:uint) [optional]stop(:uint)',
+    'read_gcode_file': '(:string)'
 }
 
 ######################################################################################

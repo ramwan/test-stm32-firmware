@@ -29,16 +29,15 @@ except serial.SerialException:
 def loop(ser):
     global gcode_file
 
-    buffer = tm.Buffer(startup_message=startup_message)
-    while True and not buffer.exit:
-        try:
+    with tm.Buffer(startup_message=startup_message) as buffer:
+        while True and not buffer.exit:
             s = buffer.read_line()
             buffer.render()
             if s is None or s == '':
                 continue
             
             if s == 'clear':
-                buffer.set_input_start_cursor_position(1, 1)    
+                buffer.set_input_start_cursor_position(1)    
                 buffer.set_cursor_position(1, 1)
                 buffer.clear_after_cursor()
                 buffer.clear_user_input()
@@ -61,13 +60,19 @@ def loop(ser):
 
                 buffer.output_line(out)
                 continue
-            elif s.startswith('read'):
-                s = s.split()[1]
-                with open(s, mode='r', encoding='utf-8') as f:
-                    gcode_file = f.read().split('\n')
-
+            elif s.startswith('print_gcode_file'):
+                # TODO: respect start/stop line number parameters
+                if len(gcode_file) == 0:
+                    buffer.output_line("[no gcode file read]")
+                else:
                     for line in gcode_file:
                         buffer.output_line(line)
+                continue
+            elif s.startswith('read_gcode_file'):
+                s = s.split(maxsplit=1)[1]
+                with open(s, mode='r', encoding='utf-8') as f:
+                    gcode_file = f.read().split('\n')
+                    buffer.output_line(f'read {s}')
                 continue
 
             m = mt.string_to_message_object(s)
@@ -89,8 +94,8 @@ def loop(ser):
             print(f'<------ ({len(result)}) {result}')
             print(mt.message_bytes_to_object(result))
             print()
-        except EOFError:
-            print("exiting...")
-            exit()
+            
+        print("exiting...")
+        exit()
 
 loop(ser)

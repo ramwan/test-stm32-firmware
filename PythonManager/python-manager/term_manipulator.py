@@ -9,12 +9,14 @@ import message_types as mt
 import commands
 
 class Buffer:
-    def __init__(self, startup_message: str):
-        self.buffer = []
+    def __init__(self, startup_message: str, logfile="./python-manager.out", prompt='>>'):
         self.exit = False
-        self.prompt = '>>'
-        self.user_input = f'{self.prompt}'
         self.tab_completion_mode = False
+        
+        self.prompt = prompt
+        self.user_input = f'{self.prompt}'
+        self.logfile_loc = logfile
+        self.logfile_handle = None
 
         # Enable line wrapping
         sys.stdout.write('\x1b[H')
@@ -23,10 +25,16 @@ class Buffer:
         sys.stdout.write(f'{startup_message}\n')
 
          # Track where our cursor is at the start of a new user input
-        self.input_start_cursor_pos = self.current_cursor_pos()
+        self.input_start_cursor_row = self.current_cursor_pos()[1]
         sys.stdout.write(f'{self.prompt}')
         sys.stdout.flush()
 
+        if len(self.logfile_loc) > 0:
+            self.logfile_handle = open(self.logfile_loc, mode='w')
+
+    """
+    Clear the whole screen after the current cursor location.
+    """
     def clear_after_cursor(self):
         sys.stdout.write('\x1b[0J')
         sys.stdout.flush()
@@ -63,19 +71,19 @@ class Buffer:
     Output a line of output to the screen and increment the cursor values.
     """
     def output_line(self, line: str):
+        self.write_to_logfile(line)
+
         # clear the current line
-        self.set_cursor_position(self.input_start_cursor_pos[0], self.input_start_cursor_pos[1])
+        self.set_cursor_position(0, self.input_start_cursor_row)
         self.clear_after_cursor()
 
         # render output
         sys.stdout.write(line)
 
         # re-render the user input line
-        self.input_start_cursor_pos = self.current_cursor_pos()
-        self.input_start_cursor_pos[0] = 0
-        self.input_start_cursor_pos[1] += 1
+        self.input_start_cursor_row = self.current_cursor_pos()[1] + 1
         self.render()
-        self.set_cursor_position(len(self.user_input)+1, self.input_start_cursor_pos[1])
+        self.set_cursor_position(len(self.user_input)+1, self.input_start_cursor_row)
         sys.stdout.flush()
 
     """
@@ -88,20 +96,19 @@ class Buffer:
 
         if c == '\x03': # Ctrl + c
             self.exit = True
-            self.set_cursor_position(self.input_start_cursor_pos[0], self.input_start_cursor_pos[1])
+            self.set_cursor_position(0, self.input_start_cursor_row)
             self.clear_after_cursor()
         elif c == '\n' or c == '\r': # windows uses \r
-            self.buffer.append(self.user_input[len(self.prompt):])
+            line = self.user_input[len(self.prompt):]
             self.user_input = f'{self.prompt}'
 
             sys.stdout.write(f'\n{self.prompt}')
             self.clear_after_cursor()
             sys.stdout.flush()
 
-            self.input_start_cursor_pos = self.current_cursor_pos()
-            self.input_start_cursor_pos[0] = 0
-
-            return self.buffer[-1]
+            self.input_start_cursor_row = self.current_cursor_pos()[1]
+            self.write_to_logfile(line)
+            return line
         elif c == '\b':
             if len(self.user_input) > len(self.prompt):
                 self.user_input = self.user_input[:-1]
@@ -115,7 +122,7 @@ class Buffer:
         return None
 
     def render(self):
-        self.set_cursor_position(self.input_start_cursor_pos[0], self.input_start_cursor_pos[1])
+        self.set_cursor_position(0, self.input_start_cursor_row)
         self.clear_after_cursor()
 
         sys.stdout.write(f'{self.user_input}')
@@ -129,14 +136,14 @@ class Buffer:
         for line in options:
             sys.stdout.write(f'{line}\t')
         sys.stdout.flush()
-        self.set_cursor_position(len(self.user_input)+1, self.input_start_cursor_pos[1])
+        self.set_cursor_position(len(self.user_input)+1, self.input_start_cursor_row)
 
     def set_cursor_position(self, x, y):
         sys.stdout.write(f'\x1b[{y};{x}H')
         sys.stdout.flush()
 
-    def set_input_start_cursor_position(self, x, y):
-        self.input_start_cursor_pos = [x, y]
+    def set_input_start_cursor_row(self, y):
+        self.input_start_cursor_row = y
 
     def tab_completion_options(self) -> list:
         if not self.tab_completion_mode:
@@ -176,6 +183,23 @@ class Buffer:
 
         tab_complete_options = sorted(tab_complete_options)
         return sorted(tab_complete_options)
+
+    def write_to_logfile(self, line: str, end='\n'):
+        if self.logfile_handle is None:
+            return
+
+        self.logfile_handle.write(line)
+        self.logfile_handle.write(end)
+        self.logfile_handle.flush()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, exc_tb):
+        if self.logfile_handle is not None:
+            if exc_value is not None:
+                self.write_to_logfile(str(exc_value))
+            self.logfile_handle.close()
 
 
 # Local module testing
