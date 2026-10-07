@@ -19,7 +19,7 @@ void loop(UART_HandleTypeDef *huart2)
 		handle_reset_message();
 	default:
 	}
-	// NVIC_SystemReset();
+
 	// serial_write(b, MESSAGE_MAX_SIZE);
 	// HAL_TIM_PWM_Start(htim, Channel)
 }

@@ -59,10 +59,11 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
     int32_t int_value;
     float value;
 
-    while (line[char_counter] != 0)
+    while (line[char_counter] != 0 && char_counter < MESSAGE_MAX_SIZE)
     {
 		// Import the next g-code word, expecting a letter followed by a value. Otherwise, error out.
 		letter = line[char_counter];
+		// TODO: handle comments
 		if (letter == ' ') { char_counter++; continue; }
 		if((letter < 'A') || (letter > 'Z')) { return GC_STATUS_NON_COMMAND_WORD; } // [Expected word letter]
 		char_counter++;

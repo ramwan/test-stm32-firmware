@@ -14,6 +14,7 @@ Msg_Position_Reply        msg_position_reply =       { .header = MESSAGE_TYPE_PO
 Msg_Endstop_Status        msg_endstop_status =       { .header = MESSAGE_TYPE_ENDSTOP_STATUS };
 Msg_Endstop_Status_Reply  msg_endstop_status_reply = { .header = MESSAGE_TYPE_ENDSTOP_STATUS_REPLY };
 Msg_Reset                 msg_reset =                { .header = MESSAGE_TYPE_RESET };
+Msg_Hello                 msg_hello =                { .header = MESSAGE_TYPE_HELLO };
 
 void message_from_bytes(uint8_t *bytes)
 {
@@ -49,7 +50,7 @@ uint8_t bytes_from_message(uint8_t *m)
 		memcpy(message_bytes, m, sizeof(Msg_Ping_Reply));
 		return sizeof(Msg_Ping_Reply);
 	case MESSAGE_TYPE_GCODE_LINE_REPLY:
-		memcpy(message_bytes, m, sizeof(Msg_Gcode_Line_Reply));
+		memcpy(message_bytes, m, 2 + ((Msg_Gcode_Line*)m)->line_len);
 		return sizeof(Msg_Gcode_Line_Reply);
 	case MESSAGE_TYPE_GCODE_CAPACITY:
 		memcpy(message_bytes, m, sizeof(Msg_Gcode_Capacity));
@@ -72,13 +73,34 @@ uint8_t handle_status_message()
 	case MESSAGE_TYPE_PING:
 		return bytes_from_message((uint8_t*)&msg_ping_reply);
 	case MESSAGE_TYPE_GCODE_CAPACITY:
-		memset(&msg_gcode_capacity_reply, 0, sizeof(Msg_Gcode_Capacity_Reply));
 		msg_gcode_capacity_reply.capacity = plan_buffer.size;
 		return bytes_from_message((uint8_t*)&msg_gcode_capacity_reply);
 	case MESSAGE_TYPE_POSITION:
 		return bytes_from_message((uint8_t*)&msg_position_reply);
 	case MESSAGE_TYPE_ENDSTOP_STATUS:
 		return bytes_from_message((uint8_t*)&msg_endstop_status_reply);
+	}
+	return 0;
+}
+
+uint8_t handle_action_message()
+{
+	Gcode_StatusTypeDef gcode_ret = GC_STATUS_OK;
+	Plan_StatusTypeDef planner_ret = PLAN_BUFFER_SUCCESS;
+
+	switch (read_message.header)
+	{
+	case MESSAGE_TYPE_GCODE_LINE:
+		gcode_ret = gc_parse_line_timed(msg_gcode_line.line);
+		msg_gcode_line_reply.status = gcode_ret;
+
+		planner_ret = plan_buffer_line_timed(gc_state.position, gc_state.f, gc_state.modal.motion == MOTION_MODE_SEEK);
+		UNUSED(planner_ret);
+		if (planner_recalculate())
+		{
+			// TODO
+		}
+		return bytes_from_message((uint8_t*)&msg_gcode_line_reply);
 	}
 	return 0;
 }

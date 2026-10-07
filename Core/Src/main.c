@@ -98,6 +98,12 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
 
+  gc_init();
+  planner_init();
+
+  // Greet anything that may be already connected on serial.
+  serial_write((uint8_t*)&msg_hello, sizeof(Msg_Hello));
+
   /* USER CODE END 2 */
 
   /* Infinite loop */

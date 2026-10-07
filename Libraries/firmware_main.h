@@ -4,6 +4,7 @@
 #include "stm32f3xx_hal.h"
 
 #include "gcode.h"
+#include "planner.h"
 #include "protocol.h"
 #include "ring_buffers.h"
 #include "serial.h"

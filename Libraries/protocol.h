@@ -7,6 +7,8 @@
 
 #include "stm32f3xx_hal.h"
 
+#include "gcode.h"
+#include "planner.h"
 #include "ring_buffers.h"
 #include "settings.h"
 
@@ -30,7 +32,8 @@
 #define MESSAGE_TYPE_ENDSTOP_STATUS        9
 #define MESSAGE_TYPE_ENDSTOP_STATUS_REPLY  10
 #define MESSAGE_TYPE_RESET                 11
-#define MESSAGE_TYPE_TOP                   12
+#define MESSAGE_TYPE_HELLO                 12
+#define MESSAGE_TYPE_TOP                   14
 
 typedef struct {
 	uint8_t cls;
@@ -66,7 +69,6 @@ typedef struct {
 	uint8_t header;
 } Msg_Ping_Reply;
 extern Msg_Ping_Reply msg_ping_reply;
-Msg_Ping_Reply *new_ping_reply_msg();
 
 typedef struct {
 	uint8_t header;
@@ -80,7 +82,6 @@ typedef struct {
 	uint8_t status;
 } Msg_Gcode_Line_Reply;
 extern Msg_Gcode_Line_Reply msg_gcode_line_reply;
-Msg_Gcode_Line_Reply *new_gcode_line_reply_msg(uint8_t status);
 
 typedef struct {
 	uint8_t header;
@@ -92,7 +93,6 @@ typedef struct {
 	uint8_t capacity;
 } Msg_Gcode_Capacity_Reply;
 extern Msg_Gcode_Capacity_Reply msg_gcode_capacity_reply;
-Msg_Gcode_Capacity_Reply *new_gcode_capacity_reply_msg(uint8_t capacity);
 
 typedef struct {
 	uint8_t header;
@@ -104,7 +104,6 @@ typedef struct {
 	float xyz[3];
 } Msg_Position_Reply;
 extern Msg_Position_Reply msg_position_reply;
-Msg_Position_Reply *new_position_reply_msg(float x, float y, float z);
 
 typedef struct {
 	uint8_t header;
@@ -116,11 +115,15 @@ typedef struct {
 	uint8_t xyz;
 } Msg_Endstop_Status_Reply;
 extern Msg_Endstop_Status_Reply msg_endstop_reply;
-Msg_Endstop_Status_Reply *new_endstop_reply_msg(uint8_t x, uint8_t y, uint8_t z);
 
 typedef struct {
 	uint8_t header;
 } Msg_Reset;
 extern Msg_Reset msg_reset;
+
+typedef struct {
+	uint8_t header;
+} Msg_Hello;
+extern Msg_Hello msg_hello;
 
 #endif // MESSAGE_TYPES_H_
