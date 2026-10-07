@@ -33,6 +33,7 @@ extern uint8_t display_buf[MESSAGE_MAX_SIZE];
 void serial_init(UART_HandleTypeDef *huart);
 // If a message arrived and wasn't handled before the next one comes in, the previous message will
 // be overwritten.
+// Returns a pointer to the buffer to be read.
 uint8_t *serial_read();
 // Only one message can be buffered at a time. If multiple messages are trying to be sent at once, the first
 // one that arrives will win and the rest will be silently dropped.

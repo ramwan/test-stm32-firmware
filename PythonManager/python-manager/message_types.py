@@ -18,7 +18,8 @@ message_name_to_value = {
     "Position": 7,
     "Position_Reply": 8,
     "Endstop_Status": 9,
-    "Endstop_Status_Reply": 10
+    "Endstop_Status_Reply": 10,
+    "Reset": 11
 }
 # message_name_to_params defined at end of file
 message_value_to_name = {}

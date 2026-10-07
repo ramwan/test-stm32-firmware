@@ -1,35 +1,39 @@
 #include "protocol.h"
 
-message_t message;
+message_t read_message;
 uint8_t message_bytes[MESSAGE_MAX_SIZE];
 
-Msg_Ping                 msg_ping =                 { .header = MESSAGE_TYPE_PING };
-Msg_Ping_Reply           msg_ping_reply =           { .header = MESSAGE_TYPE_PING_REPLY };
-Msg_Gcode_Line           msg_gcode_line =           { .header = MESSAGE_TYPE_GCODE_LINE };
-Msg_Gcode_Line_Reply     msg_gcode_line_reply =     { .header = MESSAGE_TYPE_GCODE_LINE_REPLY };
-Msg_Gcode_Capacity       msg_gcode_capacity =       { .header = MESSAGE_TYPE_GCODE_CAPACITY };
-Msg_Gcode_Capacity_Reply msg_gcode_capacity_reply = { .header = MESSAGE_TYPE_GCODE_CAPACITY_REPLY };
-Msg_Position             msg_position =             { .header = MESSAGE_TYPE_POSITION };
-Msg_Position_Reply       msg_position_reply =       { .header = MESSAGE_TYPE_POSITION_REPLY };
-Msg_Endstop              msg_endstop =              { .header = MESSAGE_TYPE_ENDSTOP };
-Msg_Endstop_Reply        msg_endstop_reply =        { .header = MESSAGE_TYPE_ENDSTOP_REPLY };
+Msg_Ping                  msg_ping =                 { .header = MESSAGE_TYPE_PING };
+Msg_Ping_Reply            msg_ping_reply =           { .header = MESSAGE_TYPE_PING_REPLY };
+Msg_Gcode_Line            msg_gcode_line =           { .header = MESSAGE_TYPE_GCODE_LINE };
+Msg_Gcode_Line_Reply      msg_gcode_line_reply =     { .header = MESSAGE_TYPE_GCODE_LINE_REPLY };
+Msg_Gcode_Capacity        msg_gcode_capacity =       { .header = MESSAGE_TYPE_GCODE_CAPACITY };
+Msg_Gcode_Capacity_Reply  msg_gcode_capacity_reply = { .header = MESSAGE_TYPE_GCODE_CAPACITY_REPLY };
+Msg_Position              msg_position =             { .header = MESSAGE_TYPE_POSITION };
+Msg_Position_Reply        msg_position_reply =       { .header = MESSAGE_TYPE_POSITION_REPLY };
+Msg_Endstop_Status        msg_endstop_status =       { .header = MESSAGE_TYPE_ENDSTOP_STATUS };
+Msg_Endstop_Status_Reply  msg_endstop_status_reply = { .header = MESSAGE_TYPE_ENDSTOP_STATUS_REPLY };
+Msg_Reset                 msg_reset =                { .header = MESSAGE_TYPE_RESET };
 
-void message_from_bytes()
+void message_from_bytes(uint8_t *bytes)
 {
-	message.header = message_bytes[MESSAGE_HEADER_SIZE];
-	message.buf = &message_bytes[MESSAGE_HEADER_SIZE];
+	read_message.header = bytes[MESSAGE_HEADER_SIZE];
+	read_message.buf = &bytes[MESSAGE_HEADER_SIZE];
 
-	switch (message.header)
+	switch (read_message.header)
 	{
 	case MESSAGE_TYPE_PING: case MESSAGE_TYPE_GCODE_CAPACITY:
-	case MESSAGE_TYPE_POSITION: case MESSAGE_TYPE_ENDSTOP:
-		message.cls = MESSAGE_CLASS_STATUS;
+	case MESSAGE_TYPE_POSITION: case MESSAGE_TYPE_ENDSTOP_STATUS:
+		read_message.cls = MESSAGE_CLASS_STATUS;
 		break;
 	case MESSAGE_TYPE_GCODE_LINE:
-		message.cls = MESSAGE_CLASS_ACTION;
+		read_message.cls = MESSAGE_CLASS_ACTION;
+		break;
+	case MESSAGE_TYPE_RESET:
+		read_message.cls = MESSAGE_CLASS_RESET;
 		break;
 	default:
-		message.cls = MESSAGE_CLASS_UNKNOWN;
+		read_message.cls = MESSAGE_CLASS_UNKNOWN;
 	}
 }
 
@@ -53,10 +57,35 @@ uint8_t bytes_from_message(uint8_t *m)
 	case MESSAGE_TYPE_POSITION_REPLY:
 		memcpy(message_bytes, m, sizeof(Msg_Position_Reply));
 		return sizeof(Msg_Position_Reply);
-	case MESSAGE_TYPE_ENDSTOP_REPLY:
-		memcpy(message_bytes, m, sizeof(Msg_Endstop_Reply));
-		return sizeof(Msg_Endstop_Reply);
+	case MESSAGE_TYPE_ENDSTOP_STATUS_REPLY:
+		memcpy(message_bytes, m, sizeof(Msg_Endstop_Status_Reply));
+		return sizeof(Msg_Endstop_Status_Reply);
 	}
 
 	return 0;
+}
+
+uint8_t handle_status_message()
+{
+	switch (read_message.header)
+	{
+	case MESSAGE_TYPE_PING:
+		return bytes_from_message((uint8_t*)&msg_ping_reply);
+	case MESSAGE_TYPE_GCODE_CAPACITY:
+		memset(&msg_gcode_capacity_reply, 0, sizeof(Msg_Gcode_Capacity_Reply));
+		msg_gcode_capacity_reply.capacity = plan_buffer.size;
+		return bytes_from_message((uint8_t*)&msg_gcode_capacity_reply);
+	case MESSAGE_TYPE_POSITION:
+		return bytes_from_message((uint8_t*)&msg_position_reply);
+	case MESSAGE_TYPE_ENDSTOP_STATUS:
+		return bytes_from_message((uint8_t*)&msg_endstop_status_reply);
+	}
+	return 0;
+}
+
+void handle_reset_message()
+{
+	__disable_irq();
+	NVIC_SystemReset();
+	for(;;) {}
 }

@@ -81,7 +81,7 @@ int main(void)
   HAL_Init();
 
   /* USER CODE BEGIN Init */
-
+  serial_init(&huart2);
   /* USER CODE END Init */
 
   /* Configure the system clock */
