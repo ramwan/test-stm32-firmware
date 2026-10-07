@@ -91,12 +91,25 @@ class Buffer:
         sys.stdout.flush()
 
     """
-    Read the next character and add it to the input buffer.
+    Read and display a given line rather than picking characters from the terminal.
+    """
+    def put_line(self, line: str) -> str:
+        if len(line) == 0:
+            self.user_input = self.prompt
+            self.exit = True
+            return None
+        sys.stdout.write(f'{line}\n')
+        sys.stdout.flush()
+        self.input_start_cursor_row = self.current_cursor_pos()[1]
+        self.write_to_logfile(line)
+        return line
+
+    """
+    Read the next character from the terminal and add it to the input buffer.
     Returns the current user input with the prompt stripped if a newline was pressed, otherwise None.
     """
     def read_line(self) -> str:
         c = msvcrt.getwch()
-        s = os.get_terminal_size()
 
         if c == '\x03': # Ctrl + c
             self.exit = True
