@@ -7,8 +7,8 @@ Message structure:
 """
 header_size = 1
 message_name_to_value = {
-    "Error": -1,
-    "Unknown": 0,
+    # "Error": -1,
+    # "Unknown": 0,
     "Ping": 1,
     "Ping_Reply": 2,
     "Gcode_Line": 3,
@@ -370,6 +370,8 @@ def message_bytes_to_object(msg: bytes):
         return Endstop_Status()
     elif t == "Endstop_Reply":
         return Endstop_Status_Reply(x=msg[2]&(1<<8), y=msg[2]&(1<<7), z=msg[2]&(1<<6))
+
+    return None
 
 def string_to_message_object(s: str):    
     parts = tokenise.tokenise_parameters(s)

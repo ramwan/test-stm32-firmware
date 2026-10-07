@@ -25,7 +25,9 @@ except serial.SerialException:
     startup_message = f'unable to connect to {port}, running in "echo" mode'
 
 def loop(ser):
-    with tm.Buffer(startup_message=startup_message) as buffer:
+    with tm.Buffer(list(commands.command_name), list(mt.message_name_to_value.keys()),
+                   commands.command_name_to_params, mt.message_name_to_params,
+                   startup_message=startup_message) as buffer:
         commands.set_buffer(buffer)
 
         while True and not buffer.exit:

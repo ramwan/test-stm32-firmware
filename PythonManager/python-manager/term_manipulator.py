@@ -5,13 +5,17 @@ import os
 import re
 import sys
 
-import message_types as mt
-import commands
-
 class Buffer:
-    def __init__(self, startup_message: str, logfile="./python-manager.out", prompt='>>'):
+    def __init__(self, command_names: list, message_names: list,
+                 command_name_to_params: dict, message_name_to_params: dict,
+                 startup_message: str, logfile="./python-manager.out", prompt='>>'):
         self.exit = False
         self.tab_completion_mode = False
+
+        self.command_names = command_names
+        self.message_names = message_names
+        self.command_name_to_params = command_name_to_params
+        self.message_name_to_params = message_name_to_params
         
         self.prompt = prompt
         self.user_input = f'{self.prompt}'
@@ -142,6 +146,9 @@ class Buffer:
         sys.stdout.write(f'\x1b[{y};{x}H')
         sys.stdout.flush()
 
+    def set_exit(self):
+        self.exit = True
+
     def set_input_start_cursor_row(self, y):
         self.input_start_cursor_row = y
 
@@ -157,28 +164,28 @@ class Buffer:
         tab_complete_options = []
 
         # Check against commands
-        for k in commands.command_name.keys():
+        for k in self.command_names:
             is_match = re.match(pattern, k)
             if is_match is not None:
                 tab_complete_options.append(k)
 
         # Check against messages
-        for k in mt.message_name_to_value.keys():
+        for k in self.message_names:
             is_match = re.match(pattern, k)
             if is_match is not None:
                 tab_complete_options.append(k)
 
         if len(tab_complete_options) == 0:
             tab_complete_options = ["[No known commands]"]
-        elif len(tab_complete_options) < 5:
+        elif len(tab_complete_options) < 3:
             # If there's less than 5 options then we can display the parameters required.
             action_to_params = {}
             tmp_options = []
             for opt in tab_complete_options:
-                if opt not in mt.message_name_to_params:
-                    tmp_options.append(f'{opt}({commands.command_name_to_params[opt]})')
+                if opt not in self.message_name_to_params:
+                    tmp_options.append(f'{opt}({self.command_name_to_params[opt]})')
                 else:
-                    tmp_options.append(f'{opt}({mt.message_name_to_params[opt]})')
+                    tmp_options.append(f'{opt}({self.message_name_to_params[opt]})')
             tab_complete_options = tmp_options
 
         tab_complete_options = sorted(tab_complete_options)

@@ -5,12 +5,13 @@ import tokenise
 __buffer__ = None
 __gcode_file__ = []
 
-command_name = {
-    'clear': None,
-    'help': None,
-    'print_gcode_file': None,
-    'read_gcode_file': None
-}
+command_name = [
+    'clear',
+    'exit',
+    'help',
+    'print_gcode_file',
+    'read_gcode_file'
+]
 
 def clear(args):
     __buffer__.set_input_start_cursor_row(1)    
@@ -19,9 +20,12 @@ def clear(args):
     __buffer__.clear_user_input()
     __buffer__.render()
 
+def exit(args):
+    __buffer__.set_exit()
+
 def help(args):
     out = 'Commands:'
-    names = sorted(list(command_name.keys()))
+    names = sorted(list(command_name))
     for name in names:
         out += f' {name},'
     out = out[:-1]
@@ -38,7 +42,7 @@ def help(args):
 
 def print_gcode_file(args):
     start = 0
-    stop = -1
+    stop = len(__gcode_file__)
     if len(args) > 1:
         for arg in args[1:]:
             splits = arg.split('=')
@@ -74,6 +78,7 @@ def read_gcode_file(args):
 
 commands = {
     'clear': clear,
+    'exit': exit,
     'help': help,
     'print_gcode_file': print_gcode_file,
     'read_gcode_file': read_gcode_file
@@ -86,8 +91,9 @@ def set_buffer(buffer: tm.Buffer):
     __buffer__ = buffer
 
 command_name_to_params = {
-    'help': 'N/A',
     'clear': 'N/A',
+    'exit': 'N/A',
+    'help': 'N/A',
     'print_gcode_file': '[optional]start(:uint) [optional]stop(:uint)',
     'read_gcode_file': '(:string)'
 }
