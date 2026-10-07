@@ -1,4 +1,3 @@
-import json
 import struct
 
 """
@@ -59,7 +58,7 @@ class Ping(Base_Message):
         return bytes([header_size] + [message_name_to_value["Ping"]])
 
     def __str__(self) -> str:
-        return '{"Ping": {}}'
+        return '"Ping"'
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -79,7 +78,7 @@ class Ping_Reply(Base_Message):
         return bytes([header_size] + [message_name_to_value["Ping_Reply"]])
 
     def __str__(self) -> str:
-        return '{"Ping_Reply": {}}'
+        return '"Ping_Reply"'
 
     def __repr__(self) -> str:
         return self.__str__()

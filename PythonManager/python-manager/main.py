@@ -2,6 +2,7 @@ import serial
 import sys
 import time
 
+import commands
 import message_types as mt
 import term_manipulator as tm
 
@@ -36,32 +37,42 @@ def loop(ser):
             if s is None or s == '':
                 continue
             
-            if s == 'clear_buffer':
-                ser.reset_input_buffer()
+            if s == 'clear':
+                buffer.set_input_start_cursor_position(1, 1)    
+                buffer.set_cursor_position(1, 1)
+                buffer.clear_after_cursor()
+                buffer.clear_user_input()
+                buffer.render()
                 continue
-            elif s == '?' or s == 'help':
-                print('Commands:')
-                print('clear_buffer')
-                print('? (help)')
-                print('read')
+            elif s == 'help':
+                out = 'Commands:'
+                names = sorted(list(commands.command_name.keys()))
+                for name in names:
+                    out += f' {name},'
+                out = out[:-1]
 
-                print('Messages:')
+                out += '\nMessages:'
                 names = sorted(mt.message_name_to_value)
-                for n in names:
-                    if n == "Unknown":
+                for name in names:
+                    if name == "Unknown":
                         continue
-                    print(n)
+                    out += f' {name},'
+                out = out[:-1]
+
+                buffer.output_line(out)
                 continue
             elif s.startswith('read'):
                 s = s.split()[1]
                 with open(s, mode='r', encoding='utf-8') as f:
                     gcode_file = f.read().split('\n')
-                    print(gcode_file)
+
+                    for line in gcode_file:
+                        buffer.output_line(line)
                 continue
 
             m = mt.string_to_message_object(s)
             if ser is None:
-                print(f'x------> ({m})')
+                buffer.output_line(f'x ------> ({m})')
                 continue
             
             w = ser.write(m.as_message())

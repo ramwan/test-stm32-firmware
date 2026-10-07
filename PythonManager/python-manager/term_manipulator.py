@@ -31,6 +31,9 @@ class Buffer:
         sys.stdout.write('\x1b[0J')
         sys.stdout.flush()
 
+    def clear_user_input(self):
+        self.user_input = f'{self.prompt}'
+
     """ 
     Get our current cursor location
     """
@@ -56,8 +59,24 @@ class Buffer:
             return [int(res.group("x")), int(res.group("y"))]
         return [-1, -1]
 
-    def output_lines(self):
-        pass
+    """
+    Output a line of output to the screen and increment the cursor values.
+    """
+    def output_line(self, line: str):
+        # clear the current line
+        self.set_cursor_position(self.input_start_cursor_pos[0], self.input_start_cursor_pos[1])
+        self.clear_after_cursor()
+
+        # render output
+        sys.stdout.write(line)
+
+        # re-render the user input line
+        self.input_start_cursor_pos = self.current_cursor_pos()
+        self.input_start_cursor_pos[0] = 0
+        self.input_start_cursor_pos[1] += 1
+        self.render()
+        self.set_cursor_position(len(self.user_input)+1, self.input_start_cursor_pos[1])
+        sys.stdout.flush()
 
     """
     Read the next character and add it to the input buffer.
@@ -115,6 +134,9 @@ class Buffer:
     def set_cursor_position(self, x, y):
         sys.stdout.write(f'\x1b[{y};{x}H')
         sys.stdout.flush()
+
+    def set_input_start_cursor_position(self, x, y):
+        self.input_start_cursor_pos = [x, y]
 
     def tab_completion_options(self) -> list:
         if not self.tab_completion_mode:

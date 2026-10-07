@@ -1,5 +1,5 @@
 command_name = {
-    "clear_buffer": None,
+    "clear": None,
     "help": None,
     "read": None
 }
@@ -16,7 +16,7 @@ class Base_Command:
 
 command_name_to_params = {
     "help": "N/A",
-    "clear_buffer": "N/A",
+    "clear": "N/A",
     "read": "file_name(:string)"
 }
 
