@@ -153,7 +153,7 @@ class Buffer:
         self.input_start_cursor_row = y
 
     def tab_completion_options(self) -> list:
-        if not self.tab_completion_mode:
+        if not self.tab_completion_mode or self.exit:
             return None
 
         # Check what commands we can match
