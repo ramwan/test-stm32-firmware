@@ -140,7 +140,7 @@ class Gcode_Line_Reply(Base_Message):
         if 'parse_status' not in kwargs:
             raise RuntimeError('missing argument: "parse_status"')
         
-        self.parse_status = kwargs['parse_status']
+        self.parse_status = int(kwargs['parse_status'])
 
     def as_message(self) -> bytes:
         return bytes([header_size + 1] + [message_name_to_value["Gcode_Line_Reply"]] + [self.parse_status])
@@ -191,8 +191,7 @@ class Gcode_Capacity_Reply(Base_Message):
     def __init__(self, *args, **kwargs):
         if 'capacity' not in kwargs:
             raise RuntimeError('missing argument: "capacity"')
-
-        self.capacity = kwargs['capacity']
+        self.capacity = int(kwargs['capacity'])
 
     def as_message(self) -> bytes:
         return bytes([header_size + 1] + [message_name_to_value["Gcode_Capacity_Reply"]] + [self.capacity])
@@ -240,9 +239,9 @@ class Position_Reply(Base_Message):
         if 'z' not in kwargs:
             raise RuntimeError('missing argument: "z"')
 
-        self.x = kwargs['x']
-        self.y = kwargs['y']
-        self.z = kwargs['z']
+        self.x = float(kwargs['x'])
+        self.y = float(kwargs['y'])
+        self.z = float(kwargs['z'])
 
     def as_message(self) -> bytes:
         return bytes([header_size] + [message_name_to_value["Position_Reply"]])
@@ -293,9 +292,9 @@ class Endstop_Status_Reply(Base_Message):
         if 'z' not in kwargs:
             raise RuntimeError('missing argument: "z"')
 
-        self.x = kwargs['x']
-        self.y = kwargs['y']
-        self.z = kwargs['z']
+        self.x = bool(kwargs['x'])
+        self.y = bool(kwargs['y'])
+        self.z = bool(kwargs['z'])
 
     def as_message(self) -> bytes:
         b = 0
@@ -369,9 +368,9 @@ def message_bytes_to_object(msg: bytes):
         y = struct.unpack('f', msg[6:10])[0]
         z = struct.unpack('f', msg[10:14])[0]
         return Position_Reply(x=x, y=y, z=z)
-    elif t == "Endstop":
+    elif t == "Endstop_Status":
         return Endstop_Status()
-    elif t == "Endstop_Reply":
+    elif t == "Endstop_Status_Reply":
         return Endstop_Status_Reply(x=msg[2]&(1<<8), y=msg[2]&(1<<7), z=msg[2]&(1<<6))
 
     return None

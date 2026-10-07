@@ -36,8 +36,31 @@ if len(sys.argv) > 1:
 with tm.TerminalManager(list(commands.command_name), list(mt.message_name_to_value.keys()),
                 commands.command_name_to_params, mt.message_name_to_params,
                 startup_message=startup_message) as tmanager:
-    commands.set_terminal_manager(tmanager)
+    def serial_handle_message(s: str):
+        m = mt.string_to_message_object(s)
+        if ser is None:
+            tmanager.output_line(f'(echo) ------> ({m})')
+            return None
+        
+        w = ser.write(m.as_message())
+        tmanager.output_line(f'------> ({w})', end='')
+        if m is None:
+            tmanager.output_line(m)
+            return None
+        else:
+            tmanager.output_line(m.as_message())
 
+        result = bytes()
+        while len(result) == 0:
+            result = ser.read(size=m.expected_reply_size()+1)
+        tmanager.output_line(f'<------ ({len(result)}) {result}')
+
+        msg = mt.message_bytes_to_object(result)
+        tmanager.output_line(msg)
+        return msg
+
+    commands.set_serial_cb(serial_handle_message)
+    commands.set_terminal_manager(tmanager)
     while not tmanager.exit:
         s = ''
         if len(script) > 0:
@@ -56,23 +79,6 @@ with tm.TerminalManager(list(commands.command_name), list(mt.message_name_to_val
         if commands.parse_command(s):
             continue
 
-        m = mt.string_to_message_object(s)
-        if ser is None:
-            tmanager.output_line(f'(echo) ------> ({m})')
-            continue
-        
-        w = ser.write(m.as_message())
-        tmanager.output_line(f'------> ({w})', end='')
-        if m is None:
-            tmanager.output_line(m)
-            continue
-        else:
-            tmanager.output_line(m.as_message())
-
-        result = bytes()
-        while len(result) == 0:
-            result = ser.read(size=m.expected_reply_size()+1)
-        tmanager.output_line(f'<------ ({len(result)}) {result}')
-        tmanager.output_line(mt.message_bytes_to_object(result))
+        serial_handle_message(s)
         
     tmanager.output_line("exiting...")

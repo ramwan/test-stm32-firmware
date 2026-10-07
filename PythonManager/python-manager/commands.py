@@ -1,9 +1,12 @@
+import time
+
 import message_types as mt
 import terminal_manager as tm
 import tokenise
 
 __terminal_manager__ = None
 __gcode_file__ = []
+__serial_cb__ = None
 
 command_name = [
     'clear',
@@ -11,6 +14,7 @@ command_name = [
     'help',
     'print_gcode_file',
     'read_gcode_file',
+    'sleep',
     'upload_gcode_file'
 ]
 
@@ -76,8 +80,31 @@ def read_gcode_file(args):
     except FileNotFoundError as e:
         __terminal_manager__.output_line(str(e))
 
+def sleep(args):
+    time.sleep(float(args[1]))
+
 def upload_gcode_file(args):
-    pass
+    global __gcode_file__
+    global __serial_cb__
+
+    if len(__gcode_file__) == 0:
+        __terminal_manager__.output_line('no gcode file read')
+        return
+
+    abs_idx = 0
+    while abs_idx < len(__gcode_file__):
+        # res = __serial_cb__('Gcode_Capacity') # Gcode_Capacity_Reply
+        res = mt.string_to_message_object('Gcode_Capacity_Reply capacity=16')
+        __terminal_manager__.output_line(str(res))
+        idx = 0
+        while idx < res.capacity and abs_idx < len(__gcode_file__):
+            #res = __serial_cb__(f'Gcode_Line line="{__gcode_file__[abs_idx]}"')
+            line_res = mt.string_to_message_object('Gcode_Line_Reply parse_status=0')
+            __terminal_manager__.output_line(f'Gcode_Line line="{__gcode_file__[abs_idx]}"')
+            idx += 1
+            abs_idx += 1
+        time.sleep(0.1)
+        
 
 commands = {
     'clear': clear,
@@ -85,10 +112,15 @@ commands = {
     'help': help,
     'print_gcode_file': print_gcode_file,
     'read_gcode_file': read_gcode_file,
+    'sleep': sleep,
     'upload_gcode_file': upload_gcode_file
 }
 
 ######################################################################################
+
+def set_serial_cb(cb):
+    global __serial_cb__
+    __serial_cb__ = cb
 
 def set_terminal_manager(term_manager: tm.TerminalManager):
     global __terminal_manager__
@@ -100,6 +132,7 @@ command_name_to_params = {
     'help': 'N/A',
     'print_gcode_file': '[optional]start(:uint) [optional]stop(:uint)',
     'read_gcode_file': '(:string)',
+    'sleep': '(:float)',
     'upload_gcode_File': 'N/A'
 }
 
