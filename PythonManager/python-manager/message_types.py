@@ -1,4 +1,5 @@
 import struct
+import tokenise
 
 """
 Message structure:
@@ -370,30 +371,8 @@ def message_bytes_to_object(msg: bytes):
     elif t == "Endstop_Reply":
         return Endstop_Status_Reply(x=msg[2]&(1<<8), y=msg[2]&(1<<7), z=msg[2]&(1<<6))
 
-def tokenise_parameters(s: str) -> list:
-    l = []
-    curr = ''
-    double_quote = False
-    single_quote = False
-    for c in s:
-        if c == ' ':
-            if double_quote or single_quote:
-                curr += c
-            else:
-                l.append(curr)
-                curr = ''
-        elif c == '"':
-            double_quote ^= True
-        elif c == "'":
-            single_quote ^= True
-        else:
-            curr += c
-    if curr != '':
-        l.append(curr)
-    return l
-
 def string_to_message_object(s: str):    
-    parts = tokenise_parameters(s)
+    parts = tokenise.tokenise_parameters(s)
     params = dict()
     if len(parts) > 1:
         for part in parts[1:]:

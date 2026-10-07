@@ -1,3 +1,10 @@
+import message_types as mt
+import term_manipulator as tm
+import tokenise
+
+__buffer__ = None
+__gcode_file__ = []
+
 command_name = {
     'clear': None,
     'help': None,
@@ -5,15 +12,78 @@ command_name = {
     'read_gcode_file': None
 }
 
-class Base_Command:
-    def __init__(self):
-        pass
-    
-    @staticmethod
-    def params_list() -> str:
-        return 'N/A'
+def clear(args):
+    __buffer__.set_input_start_cursor_row(1)    
+    __buffer__.set_cursor_position(1, 1)
+    __buffer__.clear_after_cursor()
+    __buffer__.clear_user_input()
+    __buffer__.render()
+
+def help(args):
+    out = 'Commands:'
+    names = sorted(list(command_name.keys()))
+    for name in names:
+        out += f' {name},'
+    out = out[:-1]
+
+    out += '\nMessages:'
+    names = sorted(mt.message_name_to_value)
+    for name in names:
+        if name == "Unknown":
+            continue
+        out += f' {name},'
+    out = out[:-1]
+
+    __buffer__.output_line(out)
+
+def print_gcode_file(args):
+    start = 0
+    stop = -1
+    if len(args) > 1:
+        for arg in args[1:]:
+            splits = arg.split('=')
+            if splits[0] == "start":
+                start = int(splits[1])
+            elif splits[0] == "stop":
+                stop = int(splits[1])
+            else:
+                __buffer__.output_line(f'unknown argument: ({arg})')
+
+    if len(__gcode_file__) == 0:
+        __buffer__.output_line('[no gcode file read]')
+    else:
+        for line in __gcode_file__[start:stop]:
+            __buffer__.output_line(line)
+
+def read_gcode_file(args):
+    global __gcode_file__
+
+    if len(args) == 1:
+        __buffer__.output_line(f'incorrect parameters: {command_name_to_params["read_gcode_file"]}, got ({{}})')
+        return
+    if len(args) != 2:
+        __buffer__.output_line(f'incorrect parameters: {command_name_to_params["read_gcode_file"]}, got ({args[1]})')
+        return
+
+    try:
+        with open(args[1], mode='r', encoding='utf-8') as f:
+            __gcode_file__ = f.read().split('\n')
+            __buffer__.output_line(f'read {args[1]}')
+    except FileNotFoundError as e:
+        __buffer__.output_line(str(e))
+
+commands = {
+    'clear': clear,
+    'help': help,
+    'print_gcode_file': print_gcode_file,
+    'read_gcode_file': read_gcode_file
+}
 
 ######################################################################################
+
+def set_buffer(buffer: tm.Buffer):
+    global __buffer__
+    __buffer__ = buffer
 
 command_name_to_params = {
     'help': 'N/A',
@@ -23,3 +93,16 @@ command_name_to_params = {
 }
 
 ######################################################################################
+
+"""
+Returns a bool indicating whether a command was parsed.
+"""
+def parse_command(s: str) -> bool:
+    global __gcode_file__
+
+    parts = tokenise.tokenise_parameters(s)
+    if parts[0] in commands:
+        commands[parts[0]](parts)
+        return True
+
+    return False
