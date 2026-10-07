@@ -74,7 +74,7 @@ class Ping(Base_Message):
         return bytes([header_size] + [message_name_to_value["Ping"]])
 
     def __str__(self) -> str:
-        return '"Ping"'
+        return 'Ping'
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -88,7 +88,7 @@ class Ping_Reply(Base_Message):
         return bytes([header_size] + [message_name_to_value["Ping_Reply"]])
 
     def __str__(self) -> str:
-        return '"Ping_Reply"'
+        return 'Ping_Reply'
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -121,14 +121,14 @@ class Gcode_Line(Base_Message):
         return bytes(m)
 
     def __str__(self) -> str:
-        return f'"Gcode_Line": "line"="{self.line}"'
+        return f'Gcode_Line line="{self.line}"'
 
     def __repr__(self) -> str:
         return self.__str__()
 
     @staticmethod
     def params_list() -> str:
-        return "gcode_line(:string)"
+        return "line(:string)"
 
 class Gcode_Line_Reply(Base_Message):
     """
@@ -146,7 +146,7 @@ class Gcode_Line_Reply(Base_Message):
         return bytes([header_size + 1] + [message_name_to_value["Gcode_Line_Reply"]] + [self.parse_status])
 
     def __str__(self) -> str:
-        return f'"Gcode_Line_Reply": "parse_status"={self.parse_status}'
+        return f'Gcode_Line_Reply parse_status={self.parse_status}'
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -173,7 +173,7 @@ class Gcode_Capacity(Base_Message):
             return header_size + 1
 
     def __str__(self) -> str:
-        return '"Gcode_Capacity"'
+        return 'Gcode_Capacity'
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -198,7 +198,7 @@ class Gcode_Capacity_Reply(Base_Message):
         return bytes([header_size + 1] + [message_name_to_value["Gcode_Capacity_Reply"]] + [self.capacity])
 
     def __str__(self) -> str:
-        return f'"Gcode_Capacity_Reply": "capacity"={self.capacity}'
+        return f'Gcode_Capacity_Reply capacity={self.capacity}'
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -224,7 +224,7 @@ class Position(Base_Message):
             return header_size + 12
 
     def __str__(self) -> str:
-        return '"Position"'
+        return 'Position'
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -240,9 +240,9 @@ class Position_Reply(Base_Message):
         if 'z' not in kwargs:
             raise RuntimeError('missing argument: "z"')
 
-        self.x = struct.unpack('f', kwargs['x'])[0]
-        self.y = struct.unpack('f', kwargs['y'])[0]
-        self.z = struct.unpack('f', kwargs['z'])[0]
+        self.x = kwargs['x']
+        self.y = kwargs['y']
+        self.z = kwargs['z']
 
     def as_message(self) -> bytes:
         return bytes([header_size] + [message_name_to_value["Position_Reply"]])
@@ -251,7 +251,7 @@ class Position_Reply(Base_Message):
         return "Position_Reply"
 
     def __str__(self) -> str:
-        return f'"Position_Reply": "x"={self.x}, "y"={self.y}, "z"={self.z}'
+        return f'Position_Reply x={self.x} y={self.y} z={self.z}'
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -277,7 +277,7 @@ class Endstop_Status(Base_Message):
             return header_size + 1
 
     def __str__(self) -> str:
-        return '"Endstop_Status"'
+        return 'Endstop_Status'
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -311,7 +311,7 @@ class Endstop_Status_Reply(Base_Message):
         return "Endstop_Status_Reply"
 
     def __str__(self) -> str:
-        return f'"Endstop_Status_Reply": "x"={self.x}, "y"={self.y}, "z"={self.z}'
+        return f'Endstop_Status_Reply x={self.x} y={self.y} z={self.z}'
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -365,7 +365,10 @@ def message_bytes_to_object(msg: bytes):
     elif t == "Position":
         return Position()
     elif t == "Position_Reply":
-        return Position_Reply(x=msg[2:6], y=msg[6:10], z=msg[10:14])
+        x = struct.unpack('f', msg[2:6])[0]
+        y = struct.unpack('f', msg[6:10])[0]
+        z = struct.unpack('f', msg[10:14])[0]
+        return Position_Reply(x=x, y=y, z=z)
     elif t == "Endstop":
         return Endstop_Status()
     elif t == "Endstop_Reply":

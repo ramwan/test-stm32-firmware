@@ -30,7 +30,7 @@ def loop(ser):
                    startup_message=startup_message) as buffer:
         commands.set_buffer(buffer)
 
-        while True and not buffer.exit:
+        while not buffer.exit:
             s = buffer.read_line()
             buffer.render()
             if s is None or s == '':
@@ -45,21 +45,19 @@ def loop(ser):
                 continue
             
             w = ser.write(m.as_message())
-            print(f'------> ({w})', end='')
+            buffer.output_line(f'------> ({w})', end='')
             if m is None:
-                print(m)
+                buffer.output_line(m)
                 continue
             else:
-                print(m.as_message())
+                buffer.output_line(m.as_message())
 
             result = bytes()
             while len(result) == 0:
                 result = ser.read(size=m.expected_reply_size()+1)
-            print(f'<------ ({len(result)}) {result}')
-            print(mt.message_bytes_to_object(result))
-            print()
+            buffer.output_line(f'<------ ({len(result)}) {result}')
+            buffer.output_line(mt.message_bytes_to_object(result))
             
-        print("exiting...")
-        exit()
+        buffer.output_line("exiting...")
 
 loop(ser)
