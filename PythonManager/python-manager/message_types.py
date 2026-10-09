@@ -366,6 +366,29 @@ class Endstop_Status_Reply(Base_Message):
     def params_list() -> str:
         return 'x(:bool) y(:bool) z(:bool)'
 
+class Reset(Base_Message):
+    """
+    """
+    def __init__(self, *args, **kwargs):
+        if len(kwargs) > 0:
+            raise RuntimeError("too many arguments")
+
+    def as_message(self) -> bytes:
+        return bytes([header_size, message_name_to_value["Reset"]])
+
+    def expected_reply_size(self) -> int:
+        return -1
+
+    def __str__(self) -> str:
+        return "Reset"
+
+    def __repr__(self) -> str:
+        return self.__str_()
+
+    @staticmethod
+    def message_size() -> int:
+        return header_size
+
 class Statistics(Base_Message):
     """
     """
@@ -442,6 +465,7 @@ message_name_to_params = {
     "Position_Reply": Position_Reply.params_list(),
     "Endstop_Status": Endstop_Status.params_list(),
     "Endstop_Status_Reply": Endstop_Status_Reply.params_list(),
+    "Reset": Reset.params_list(),
     "Statistics": Statistics.params_list(),
     "Statistics_Reply": Statistics_Reply.params_list()
 }
@@ -483,6 +507,8 @@ def message_bytes_to_object(msg: bytes):
         return Endstop_Status()
     elif t == "Endstop_Status_Reply":
         return Endstop_Status_Reply(x=msg[2]&(1<<8), y=msg[2]&(1<<7), z=msg[2]&(1<<6))
+    elif t == "Reset":
+        return Reset()
     elif t == "Statistics":
         return Statistics()
     elif t == "Statistics_Reply":
@@ -526,6 +552,8 @@ def string_to_message_object(s: str):
             return Endstop_Status(**params)
         elif parts[0] == "Endstop_Status_Reply":
             return Endstop_Status_Reply(**params)
+        elif parts[0] == "Reset":
+            return Reset()
         elif parts[0] == "Statistics":
             return Statistics(**params)
         elif parts[0] == "Statistics_Reply":
