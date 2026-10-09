@@ -1,6 +1,9 @@
 import struct
 import tokenise
 
+# not including 1 byte at the start indicating size
+MESSAGE_MAX_SIZE = 127
+
 """
 Message structure:
 - byte [0] -> message type
@@ -30,17 +33,21 @@ class Base_Message:
     def __init__(self):
         pass
 
+    def as_message(self) -> bytes:
+        return None
+
     def expected_reply_type(self) -> str:
         return None
 
     def expected_reply_size(self) -> int:
         return 0
 
-    def as_message(self) -> bytes:
-        return None
-
     def __str__(self) -> str:
         return None
+
+    @staticmethod
+    def message_size(self) -> int:
+        return 0
     
     @staticmethod
     def params_list() -> str:
@@ -65,20 +72,24 @@ class Ping(Base_Message):
         if len(kwargs) > 0:
             raise RuntimeError("too many arguments")
 
+    def as_message(self) -> bytes:
+        return bytes([header_size] + [message_name_to_value["Ping"]])
+
     def expected_reply_type(self) -> str:
         return "Ping_Reply"
 
     def expected_reply_size(self) -> int:
-        return header_size
-
-    def as_message(self) -> bytes:
-        return bytes([header_size] + [message_name_to_value["Ping"]])
+        return Ping_Reply.message_size()
 
     def __str__(self) -> str:
         return 'Ping'
 
     def __repr__(self) -> str:
         return self.__str__()
+
+    @staticmethod
+    def message_size():
+        return header_size
 
 class Ping_Reply(Base_Message):
     def __init__(self, *args, **kwargs):
@@ -93,6 +104,10 @@ class Ping_Reply(Base_Message):
 
     def __repr__(self) -> str:
         return self.__str__()
+
+    @staticmethod
+    def message_size():
+        return header_size
 
 class Gcode_Line(Base_Message):
     """
@@ -109,23 +124,27 @@ class Gcode_Line(Base_Message):
         self.type = message_name_to_value["Gcode_Line"]
         self.line = kwargs["line"]
 
+    def as_message(self) -> bytes:
+            m = [header_size + len(self.line)] + [message_name_to_value["Gcode_Line"]]
+            for c in self.line:
+                m.append(ord(c))
+            return bytes(m)
+
     def expected_reply_type(self) -> str:
         return "Gcode_Line_Reply"
 
     def expected_reply_size(self) -> int:
-            return header_size + 1
-
-    def as_message(self) -> bytes:
-        m = [header_size + len(self.line)] + [message_name_to_value["Gcode_Line"]]
-        for c in self.line:
-            m.append(ord(c))
-        return bytes(m)
+            return Gcode_Line_Reply.message_size()
 
     def __str__(self) -> str:
         return f'Gcode_Line line="{self.line}"'
 
     def __repr__(self) -> str:
         return self.__str__()
+
+    @staticmethod
+    def message_size() -> int:
+        return MESSAGE_MAX_SIZE
 
     @staticmethod
     def params_list() -> str:
@@ -153,6 +172,10 @@ class Gcode_Line_Reply(Base_Message):
         return self.__str__()
 
     @staticmethod
+    def message_size() -> int:
+        return header_size + 1
+
+    @staticmethod
     def params_list() -> str:
         return "parse_status(:bool)"
 
@@ -171,13 +194,17 @@ class Gcode_Capacity(Base_Message):
         return "Gcode_Capacity_Reply"
 
     def expected_reply_size(self) -> int:
-            return header_size + 1
+            return Gcode_Capacity_Reply.message_size()
 
     def __str__(self) -> str:
         return 'Gcode_Capacity'
 
     def __repr__(self) -> str:
         return self.__str__()
+
+    @staticmethod
+    def message_size() -> int:
+        return header_size
 
     @staticmethod
     def params_list() -> str:
@@ -204,6 +231,10 @@ class Gcode_Capacity_Reply(Base_Message):
         return self.__str__()
 
     @staticmethod
+    def message_size() -> int:
+        return header_size + 1
+
+    @staticmethod
     def params_list() -> str:
         return "capacity(:int8_t)"
 
@@ -221,13 +252,17 @@ class Position(Base_Message):
         return "Position_Reply"
 
     def expected_reply_size(self) -> int:
-            return header_size + 12
+            return Position_Reply.message_size()
 
     def __str__(self) -> str:
         return 'Position'
 
     def __repr__(self) -> str:
         return self.__str__()
+
+    @staticmethod
+    def message_size() -> int:
+        return header_size
 
 class Position_Reply(Base_Message):
     """
@@ -257,6 +292,10 @@ class Position_Reply(Base_Message):
         return self.__str__()
 
     @staticmethod
+    def message_size() -> int:
+        return header_size + 12
+
+    @staticmethod
     def params_list() -> str:
         return "x(:float) y(:float) z(:float)"
 
@@ -274,13 +313,17 @@ class Endstop_Status(Base_Message):
         return "Endstop_Status_Reply"
 
     def expected_reply_size(self) -> int:
-            return header_size + 1
+            return Endstop_Status_Reply.message_size()
 
     def __str__(self) -> str:
         return 'Endstop_Status'
 
     def __repr__(self) -> str:
         return self.__str__()
+
+    @staticmethod
+    def message_size() -> int:
+        return header_size
 
 class Endstop_Status_Reply(Base_Message):
     """
@@ -312,6 +355,10 @@ class Endstop_Status_Reply(Base_Message):
 
     def __repr__(self) -> str:
         return self.__str__()
+
+    @staticmethod
+    def message_size() -> int:
+        return header_size + 1    
 
     @staticmethod
     def params_list() -> str:

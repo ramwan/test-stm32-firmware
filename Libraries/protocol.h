@@ -101,9 +101,11 @@ typedef struct {
 } Msg_Position;
 extern Msg_Position msg_position;
 
-typedef struct {
+typedef struct __attribute((packed))__ {
 	uint8_t header;
-	float xyz[3];
+	float x;
+	float y;
+	float z;
 } Msg_Position_Reply;
 extern Msg_Position_Reply msg_position_reply;
 

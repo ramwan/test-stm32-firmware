@@ -56,6 +56,10 @@ uint8_t bytes_from_message(uint8_t *m)
 		memcpy(message_bytes, m, sizeof(Msg_Gcode_Capacity_Reply));
 		return sizeof(Msg_Gcode_Capacity_Reply);
 	case MESSAGE_TYPE_POSITION_REPLY:
+//		message_bytes[0] = ((Msg_Position_Reply*)m)->header;
+//		memcpy(&message_bytes[1], &((Msg_Position_Reply*)m)->xyz[X_AXIS], sizeof(float));
+//		memcpy(&message_bytes[5], &((Msg_Position_Reply*)m)->xyz[Y_AXIS], sizeof(float));
+//		memcpy(&message_bytes[9], &((Msg_Position_Reply*)m)->xyz[Z_AXIS], sizeof(float));
 		memcpy(message_bytes, m, sizeof(Msg_Position_Reply));
 		return sizeof(Msg_Position_Reply);
 	case MESSAGE_TYPE_ENDSTOP_STATUS_REPLY:
@@ -76,7 +80,7 @@ uint8_t handle_status_message()
 		msg_gcode_capacity_reply.capacity = plan_buffer.size;
 		return bytes_from_message((uint8_t*)&msg_gcode_capacity_reply);
 	case MESSAGE_TYPE_POSITION:
-		memcpy(msg_position_reply.xyz, state.position, sizeof(float)*N_AXIS);
+		memcpy(&msg_position_reply.x, state.position, sizeof(float)*N_AXIS);
 		return bytes_from_message((uint8_t*)&msg_position_reply);
 	case MESSAGE_TYPE_ENDSTOP_STATUS:
 		return bytes_from_message((uint8_t*)&msg_endstop_status_reply);
