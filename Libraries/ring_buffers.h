@@ -64,6 +64,7 @@ typedef struct {
   // Bresenham algorithm execution data.
   uint8_t direction_bits;
   uint32_t steps[N_AXIS];
+  uint32_t steps_r;
   uint32_t step_event_count;
 } segment_t;
 

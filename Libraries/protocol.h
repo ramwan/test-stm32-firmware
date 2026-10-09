@@ -12,6 +12,7 @@
 #include "ring_buffers.h"
 #include "settings.h"
 #include "state.h"
+#include "stepper.h"
 
 #define MESSAGE_CLASS_UNKNOWN 0
 #define MESSAGE_CLASS_STATUS  1

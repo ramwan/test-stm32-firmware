@@ -118,8 +118,9 @@ uint8_t handle_action_message()
 		plan_buffer_line_timed(gc_state.position, gc_state.f, gc_state.modal.motion == MOTION_MODE_SEEK);
 		if (planner_recalculate())
 		{
-			// TODO
+			st_update_plan_block_parameters();
 		}
+
 		return bytes_from_message((uint8_t*)&msg_gcode_line_reply);
 	}
 	return 0;

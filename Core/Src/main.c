@@ -108,9 +108,7 @@ int main(void)
   serial_init(&huart1);
   gc_init();
   planner_init();
-
-  // Greet anything that may be already connected on serial.
-  // serial_write((uint8_t*)&msg_hello, sizeof(Msg_Hello));
+  st_init();
 
   /* USER CODE END 2 */
 
