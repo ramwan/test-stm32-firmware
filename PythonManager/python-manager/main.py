@@ -56,7 +56,7 @@ with tm.TerminalManager(list(commands.command_name), list(mt.message_name_to_val
         expected_reply_size = m.expected_reply_size() + 1
         while len(result) != expected_reply_size:
             tmanager.output_line(f'{str(result)}...')
-            result = ser.read(size=expected_reply_size)
+            result += ser.read(size=expected_reply_size)
             time.sleep(0.1)
 
         tmanager.output_line(f'<------ ({len(result)}) {str(result)}')
