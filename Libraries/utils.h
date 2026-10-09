@@ -13,13 +13,14 @@
 #define min(x,y) ((x)<(y) ? (x):(y))
 
 #define SOME_LARGE_VALUE 1.0E38
+#define UINT_MAX         4294967295
 
 typedef struct {
-	int32_t call_count;
-	float average_call_time;
-	float max_call_time;
+	uint32_t call_count;
+	float average_call_cycles;
+	uint32_t max_call_cycles;
 } statistics_t;
 
-void update_statistics(statistics_t *st, float new_time);
+void update_statistics(statistics_t *st, uint32_t new_time);
 
 #endif /* UTILS_H_ */

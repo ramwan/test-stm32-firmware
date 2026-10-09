@@ -1,5 +1,6 @@
 import serial
 import sys
+import time
 
 import commands
 import message_types as mt
@@ -52,8 +53,12 @@ with tm.TerminalManager(list(commands.command_name), list(mt.message_name_to_val
             tmanager.output_line(str(m.as_message()))
 
         result = bytes()
-        while len(result) == 0:
-            result = ser.read(size=m.expected_reply_size()+1)
+        expected_reply_size = m.expected_reply_size() + 1
+        while len(result) != expected_reply_size:
+            tmanager.output_line(f'{str(result)}...')
+            result = ser.read(size=expected_reply_size)
+            time.sleep(0.1)
+
         tmanager.output_line(f'<------ ({len(result)}) {str(result)}')
 
         msg = mt.message_bytes_to_object(result)

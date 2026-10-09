@@ -22,7 +22,9 @@ message_name_to_value = {
     "Position_Reply": 8,
     "Endstop_Status": 9,
     "Endstop_Status_Reply": 10,
-    "Reset": 11
+    "Reset": 11,
+    "Statistics": 12,
+    "Statistics_Reply": 13
 }
 # message_name_to_params defined at end of file
 message_value_to_name = {}
@@ -362,7 +364,69 @@ class Endstop_Status_Reply(Base_Message):
 
     @staticmethod
     def params_list() -> str:
-        return "x(:bool) y(:bool) z(:bool)"
+        return 'x(:bool) y(:bool) z(:bool)'
+
+class Statistics(Base_Message):
+    """
+    """
+    def __init__(self, *args, **kwargs):
+        if len(kwargs) > 0:
+            raise RuntimeError("too many arguments")
+
+    def as_message(self) -> bytes:
+        return bytes([header_size] + [message_name_to_value["Statistics"]])
+
+    def expected_reply_type(self) -> str:
+        return "Statistics_Reply"
+
+    def expected_reply_size(self) -> int:
+            return Statistics_Reply.message_size()
+
+    def __str__(self) -> str:
+        return "Statistics"
+
+    def __repr__(self) -> str:
+        return self.__str__()
+
+    @staticmethod
+    def message_size() -> int:
+        return header_size
+
+class Statistics_Reply(Base_Message):
+    """
+    """
+    def __init__(self, *args, **kwargs):
+        if 'gcode_parser_average_cycles' not in kwargs:
+            raise RuntimeError('missing argument: "gcode_parser_average_cycles"')
+        if 'gcode_parser_max_cycles' not in kwargs:
+            raise RuntimeError('missing argument: "gcode_parser_max_cycles"')
+        if 'gcode_call_count' not in kwargs:
+            raise RuntimeError('missing argument: "gcode_call_count"')
+
+        self.gcode_parser_average_cycles = float(kwargs['gcode_parser_average_cycles'])
+        self.gcode_parser_max_cycles = int(kwargs['gcode_parser_max_cycles'])
+        self.gcode_call_count = int(kwargs['gcode_call_count'])
+
+    def as_message(self) -> bytes:
+        return bytes([Statistics_Reply.message_size(), message_name_to_value["Statistics_Reply"],
+                      self.gcode_parser_average_time, self.gcode_parser_max_time])
+
+    def __str__(self) -> str:
+        return f'Statistics_Reply gcode_parser_average_cycles={self.gcode_parser_average_cycles} ' +\
+                                f'gcode_parser_max_cycles={self.gcode_parser_max_cycles} ' +\
+                                f'gcode_call_count={self.gcode_call_count}'
+
+    def __repr__(self) -> str:
+        return self.__str__()
+
+    @staticmethod
+    def message_size() -> int:
+        return header_size + 4 * 3 # header_size + sizeof(_float_ or _uint32_) * num fields
+
+    @staticmethod
+    def params_list() -> str:
+        return 'gcode_parser_average_cycles(:float) gcode_parser_max_cycles(:uint32)'
+    
 
 ######################################################################################
 
@@ -377,7 +441,9 @@ message_name_to_params = {
     "Position": Position.params_list(),
     "Position_Reply": Position_Reply.params_list(),
     "Endstop_Status": Endstop_Status.params_list(),
-    "Endstop_Status_Reply": Endstop_Status_Reply.params_list()
+    "Endstop_Status_Reply": Endstop_Status_Reply.params_list(),
+    "Statistics": Statistics.params_list(),
+    "Statistics_Reply": Statistics_Reply.params_list()
 }
 
 ######################################################################################
@@ -417,6 +483,15 @@ def message_bytes_to_object(msg: bytes):
         return Endstop_Status()
     elif t == "Endstop_Status_Reply":
         return Endstop_Status_Reply(x=msg[2]&(1<<8), y=msg[2]&(1<<7), z=msg[2]&(1<<6))
+    elif t == "Statistics":
+        return Statistics()
+    elif t == "Statistics_Reply":
+        gpat = struct.unpack('f', msg[2:6])[0]
+        gpmt = struct.unpack('I', msg[6:10])[0]
+        gcc  = struct.unpack('I', msg[10:14])[0]
+        return Statistics_Reply(gcode_parser_average_cycles=gpat,
+                                gcode_parser_max_cycles=gpmt,
+                                gcode_call_count=gcc)
 
     return None
 
@@ -451,6 +526,10 @@ def string_to_message_object(s: str):
             return Endstop_Status(**params)
         elif parts[0] == "Endstop_Status_Reply":
             return Endstop_Status_Reply(**params)
+        elif parts[0] == "Statistics":
+            return Statistics(**params)
+        elif parts[0] == "Statistics_Reply":
+            return Statistics_Reply(**params)
     except RuntimeError as e:
         return Error_Message(error=str(e))
 

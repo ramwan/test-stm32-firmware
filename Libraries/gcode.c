@@ -16,9 +16,12 @@ void gc_init()
 #ifndef _TEST_
 Gcode_StatusTypeDef gc_parse_line_timed(char *line)
 {
-	float start = (float)HAL_GetTick();
+	uint32_t total;
+	uint32_t start = DWT->CYCCNT;
 	Gcode_StatusTypeDef ret = gc_parse_line(line);
-	float total = (float)HAL_GetTick() - start;
+	uint32_t end = DWT->CYCCNT;
+	if (end < start) { total = (UINT_MAX - start) + end; }
+	else { total = end - start; }
 
 	update_statistics(&gc_stats, total);
 	return ret;

@@ -90,9 +90,12 @@ void stepper_prep_init()
 #ifndef _TEST_
 Plan_StatusTypeDef plan_buffer_line_timed(float target[N_AXIS], float feed_rate, bool rapid_move)
 {
-	float start = (float)HAL_GetTick();
+	uint32_t total;
+	uint32_t start = DWT->CYCCNT;
 	Plan_StatusTypeDef ret = plan_buffer_line(target, feed_rate, rapid_move);
-	float total = (float)HAL_GetTick() - start;
+	uint32_t end = DWT->CYCCNT;
+	if (end < start) { total = (UINT_MAX - start) + end; }
+	else { total = end - start; }
 
 	update_statistics(&planner_stats.plan_stats, total);
 	return ret;

@@ -34,8 +34,9 @@
 #define MESSAGE_TYPE_ENDSTOP_STATUS        9
 #define MESSAGE_TYPE_ENDSTOP_STATUS_REPLY  10
 #define MESSAGE_TYPE_RESET                 11
-#define MESSAGE_TYPE_HELLO                 12
-#define MESSAGE_TYPE_TOP                   13
+#define MESSAGE_TYPE_STATISTICS            12
+#define MESSAGE_TYPE_STATISTICS_REPLY      13
+#define MESSAGE_TYPE_TOP                   14
 
 typedef struct {
 	uint8_t cls;
@@ -101,15 +102,14 @@ typedef struct {
 } Msg_Position;
 extern Msg_Position msg_position;
 
-typedef struct __attribute((packed))__ {
+typedef struct {
 	uint8_t header;
-	// Splitting into 3 floats rather than an array to make use of __attribute((packed))__
-	// otherwise the compiler seems to optimise it to a pointer.
 	float x;
 	float y;
 	float z;
 } Msg_Position_Reply;
 extern Msg_Position_Reply msg_position_reply;
+#define MSG_POSITION_REPLY_SIZE 13
 
 typedef struct {
 	uint8_t header;
@@ -129,7 +129,16 @@ extern Msg_Reset msg_reset;
 
 typedef struct {
 	uint8_t header;
-} Msg_Hello;
-extern Msg_Hello msg_hello;
+} Msg_Statistics;
+extern Msg_Statistics msg_statistics;
+
+typedef struct {
+	uint8_t  header;
+	float    gcode_parser_average_cycles;
+	uint32_t gcode_parser_max_cycles;
+	uint32_t gcode_call_count;
+} Msg_Statistics_Reply;
+extern Msg_Statistics_Reply msg_statistics_reply;
+#define MSG_STATISTICS_REPLY_SIZE 13
 
 #endif // MESSAGE_TYPES_H_

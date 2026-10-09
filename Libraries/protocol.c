@@ -14,7 +14,8 @@ Msg_Position_Reply        msg_position_reply =       { .header = MESSAGE_TYPE_PO
 Msg_Endstop_Status        msg_endstop_status =       { .header = MESSAGE_TYPE_ENDSTOP_STATUS };
 Msg_Endstop_Status_Reply  msg_endstop_status_reply = { .header = MESSAGE_TYPE_ENDSTOP_STATUS_REPLY };
 Msg_Reset                 msg_reset =                { .header = MESSAGE_TYPE_RESET };
-Msg_Hello                 msg_hello =                { .header = MESSAGE_TYPE_HELLO };
+Msg_Statistics            msg_statistics =           { .header = MESSAGE_TYPE_STATISTICS };
+Msg_Statistics_Reply      msg_statistics_reply =     { .header = MESSAGE_TYPE_STATISTICS_REPLY };
 
 void message_from_bytes(uint8_t *bytes)
 {
@@ -25,6 +26,7 @@ void message_from_bytes(uint8_t *bytes)
 	{
 	case MESSAGE_TYPE_PING: case MESSAGE_TYPE_GCODE_CAPACITY:
 	case MESSAGE_TYPE_POSITION: case MESSAGE_TYPE_ENDSTOP_STATUS:
+	case MESSAGE_TYPE_STATISTICS:
 		read_message.cls = MESSAGE_CLASS_STATUS;
 		break;
 	case MESSAGE_TYPE_GCODE_LINE:
@@ -56,11 +58,20 @@ uint8_t bytes_from_message(uint8_t *m)
 		memcpy(message_bytes, m, sizeof(Msg_Gcode_Capacity_Reply));
 		return sizeof(Msg_Gcode_Capacity_Reply);
 	case MESSAGE_TYPE_POSITION_REPLY:
-		memcpy(message_bytes, m, sizeof(Msg_Position_Reply));
-		return sizeof(Msg_Position_Reply);
+		message_bytes[0] = m[0];
+		memcpy(&message_bytes[1], &((Msg_Position_Reply*)m)->x, sizeof(float));
+		memcpy(&message_bytes[5], &((Msg_Position_Reply*)m)->y, sizeof(float));
+		memcpy(&message_bytes[9], &((Msg_Position_Reply*)m)->z, sizeof(float));
+		return MSG_POSITION_REPLY_SIZE;
 	case MESSAGE_TYPE_ENDSTOP_STATUS_REPLY:
 		memcpy(message_bytes, m, sizeof(Msg_Endstop_Status_Reply));
 		return sizeof(Msg_Endstop_Status_Reply);
+	case MESSAGE_TYPE_STATISTICS_REPLY:
+		message_bytes[0] = m[0];
+		memcpy(&message_bytes[1], &((Msg_Statistics_Reply*)m)->gcode_parser_average_cycles, sizeof(float));
+		memcpy(&message_bytes[5], &((Msg_Statistics_Reply*)m)->gcode_parser_max_cycles, sizeof(uint32_t));
+		memcpy(&message_bytes[9], &((Msg_Statistics_Reply*)m)->gcode_call_count, sizeof(uint32_t));
+		return MSG_STATISTICS_REPLY_SIZE;
 	}
 
 	return 0;
@@ -76,10 +87,17 @@ uint8_t handle_status_message()
 		msg_gcode_capacity_reply.capacity = PLAN_BLOCK_BUFFER_SIZE - plan_buffer.size;
 		return bytes_from_message((uint8_t*)&msg_gcode_capacity_reply);
 	case MESSAGE_TYPE_POSITION:
-		memcpy(&msg_position_reply.x, state.position, sizeof(float)*N_AXIS);
+		msg_position_reply.x = state.position[X_AXIS];
+		msg_position_reply.y = state.position[Y_AXIS];
+		msg_position_reply.z = state.position[Z_AXIS];
 		return bytes_from_message((uint8_t*)&msg_position_reply);
 	case MESSAGE_TYPE_ENDSTOP_STATUS:
 		return bytes_from_message((uint8_t*)&msg_endstop_status_reply);
+	case MESSAGE_TYPE_STATISTICS:
+		msg_statistics_reply.gcode_parser_average_cycles = gc_stats.average_call_cycles;
+		msg_statistics_reply.gcode_parser_max_cycles = gc_stats.max_call_cycles;
+		msg_statistics_reply.gcode_call_count = gc_stats.call_count;
+		return bytes_from_message((uint8_t*)&msg_statistics_reply);
 	}
 	return 0;
 }
