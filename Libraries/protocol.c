@@ -114,11 +114,16 @@ uint8_t handle_action_message()
 		msg_gcode_line_reply.status = gcode_ret;
 
 		planner_ret = plan_buffer_line_timed(gc_state.position, gc_state.f, gc_state.modal.motion == MOTION_MODE_SEEK);
-		UNUSED(planner_ret);
-//		if (planner_recalculate())
-//		{
-//			// TODO
-//		}
+		if (planner_ret != PLAN_BUFFER_SUCCESS)
+		{
+			// TODO unmuddle return types
+			return planner_ret;
+		}
+
+		if (planner_recalculate())
+		{
+			// TODO
+		}
 		return bytes_from_message((uint8_t*)&msg_gcode_line_reply);
 	}
 	return 0;
