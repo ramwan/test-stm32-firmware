@@ -1,6 +1,10 @@
 #ifndef STATE_H_
 #define STATE_H_
 
+#include <stdint.h>
+
+#include "settings.h"
+
 #define STATE_IDLE          0
 #define STATE_ALARM         1
 #define STATE_CHECK_MODE    2
@@ -12,6 +16,9 @@
 
 typedef struct {
 	uint8_t state;
+
+	float position[N_AXIS];
 } State;
+extern State state;
 
 #endif /* STATE_H_ */

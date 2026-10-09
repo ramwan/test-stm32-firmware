@@ -18,8 +18,8 @@ Msg_Hello                 msg_hello =                { .header = MESSAGE_TYPE_HE
 
 void message_from_bytes(uint8_t *bytes)
 {
-	read_message.header = bytes[MESSAGE_HEADER_SIZE];
-	read_message.buf = &bytes[MESSAGE_HEADER_SIZE];
+	read_message.header = bytes[MESSAGE_SIZE_BYTES];
+	read_message.buf = &bytes[MESSAGE_BUF_START_IDX];
 
 	switch (read_message.header)
 	{
@@ -50,11 +50,11 @@ uint8_t bytes_from_message(uint8_t *m)
 		memcpy(message_bytes, m, sizeof(Msg_Ping_Reply));
 		return sizeof(Msg_Ping_Reply);
 	case MESSAGE_TYPE_GCODE_LINE_REPLY:
-		memcpy(message_bytes, m, 2 + ((Msg_Gcode_Line*)m)->line_len);
+		memcpy(message_bytes, m, sizeof(Msg_Gcode_Line_Reply));
 		return sizeof(Msg_Gcode_Line_Reply);
-	case MESSAGE_TYPE_GCODE_CAPACITY:
-		memcpy(message_bytes, m, sizeof(Msg_Gcode_Capacity));
-		return sizeof(Msg_Gcode_Capacity);
+	case MESSAGE_TYPE_GCODE_CAPACITY_REPLY:
+		memcpy(message_bytes, m, sizeof(Msg_Gcode_Capacity_Reply));
+		return sizeof(Msg_Gcode_Capacity_Reply);
 	case MESSAGE_TYPE_POSITION_REPLY:
 		memcpy(message_bytes, m, sizeof(Msg_Position_Reply));
 		return sizeof(Msg_Position_Reply);
@@ -76,6 +76,7 @@ uint8_t handle_status_message()
 		msg_gcode_capacity_reply.capacity = plan_buffer.size;
 		return bytes_from_message((uint8_t*)&msg_gcode_capacity_reply);
 	case MESSAGE_TYPE_POSITION:
+		memcpy(msg_position_reply.xyz, state.position, sizeof(float)*N_AXIS);
 		return bytes_from_message((uint8_t*)&msg_position_reply);
 	case MESSAGE_TYPE_ENDSTOP_STATUS:
 		return bytes_from_message((uint8_t*)&msg_endstop_status_reply);

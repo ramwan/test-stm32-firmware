@@ -307,9 +307,6 @@ class Endstop_Status_Reply(Base_Message):
             b |= 1<<6
         return bytes([header_size] + [message_name_to_value["Endstop_Status_Reply"]] + [b])
 
-    def expected_reply_type(self) -> str:
-        return "Endstop_Status_Reply"
-
     def __str__(self) -> str:
         return f'Endstop_Status_Reply x={self.x} y={self.y} z={self.z}'
 

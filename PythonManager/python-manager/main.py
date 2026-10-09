@@ -5,25 +5,26 @@ import commands
 import message_types as mt
 import terminal_manager as tm
 
-port = 'COM5'
-baud_rate = 9600
+port = 'COM7'
+baud_rate = 38400
 ser = None
-startup_message = ""
+startup_message = "Initialised."
 
 # Allow this program to read instructions from a script file rather than stdin.
 script = []
 script_line = 0
 
 try:
-    ser = serial.Serial(port, baud_rate, timeout=0)
+    ser = serial.Serial(port=port, baudrate=baud_rate, timeout=0, parity=serial.PARITY_NONE, bytesize=serial.EIGHTBITS,
+                        stopbits=serial.STOPBITS_ONE)
     # Wait for and read our startup message.
-    result = bytes()
-    while True:
-        b = ser.read()
-        if len(b) == 0 and len(result) > 0:
-            break
-        result += b
-    startup_message = result
+    # result = bytes()
+    # while True:
+        # b = ser.read()
+        # if len(b) == 0 and len(result) > 0:
+            # break
+        # result += b
+    # startup_message = result
 except serial.SerialException:
     startup_message = f'unable to connect to {port}, running in "echo" mode'
 
@@ -48,15 +49,15 @@ with tm.TerminalManager(list(commands.command_name), list(mt.message_name_to_val
             tmanager.output_line(m)
             return None
         else:
-            tmanager.output_line(m.as_message())
+            tmanager.output_line(str(m.as_message()))
 
         result = bytes()
         while len(result) == 0:
             result = ser.read(size=m.expected_reply_size()+1)
-        tmanager.output_line(f'<------ ({len(result)}) {result}')
+        tmanager.output_line(f'<------ ({len(result)}) {str(result)}')
 
         msg = mt.message_bytes_to_object(result)
-        tmanager.output_line(msg)
+        tmanager.output_line(str(msg))
         return msg
 
     commands.set_serial_cb(serial_handle_message)

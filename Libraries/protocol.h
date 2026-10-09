@@ -11,14 +11,16 @@
 #include "planner.h"
 #include "ring_buffers.h"
 #include "settings.h"
+#include "state.h"
 
 #define MESSAGE_CLASS_UNKNOWN 0
 #define MESSAGE_CLASS_STATUS  1
 #define MESSAGE_CLASS_ACTION  2
 #define MESSAGE_CLASS_RESET   3
 
-#define MESSAGE_SIZE_BYTES  1
-#define MESSAGE_HEADER_SIZE 1
+#define MESSAGE_SIZE_BYTES    1
+#define MESSAGE_HEADER_SIZE   1
+#define MESSAGE_BUF_START_IDX 2 // MESSAGE_SIZE_BYTES + MESSAGE_HEADER_SIZE
 
 #define MESSAGE_TYPE_UNKNOWN               0
 #define MESSAGE_TYPE_PING                  1
@@ -33,7 +35,7 @@
 #define MESSAGE_TYPE_ENDSTOP_STATUS_REPLY  10
 #define MESSAGE_TYPE_RESET                 11
 #define MESSAGE_TYPE_HELLO                 12
-#define MESSAGE_TYPE_TOP                   14
+#define MESSAGE_TYPE_TOP                   13
 
 typedef struct {
 	uint8_t cls;
@@ -108,13 +110,13 @@ extern Msg_Position_Reply msg_position_reply;
 typedef struct {
 	uint8_t header;
 } Msg_Endstop_Status;
-extern Msg_Endstop_Status msg_endstop;
+extern Msg_Endstop_Status msg_endstop_status;
 
 typedef struct {
 	uint8_t header;
 	uint8_t xyz;
 } Msg_Endstop_Status_Reply;
-extern Msg_Endstop_Status_Reply msg_endstop_reply;
+extern Msg_Endstop_Status_Reply msg_endstop_status_reply;
 
 typedef struct {
 	uint8_t header;

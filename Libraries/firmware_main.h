@@ -9,6 +9,6 @@
 #include "ring_buffers.h"
 #include "serial.h"
 
-void loop(UART_HandleTypeDef *huart2);
+void loop();
 
 #endif /* FIRMWARE_MAIN_H_ */
