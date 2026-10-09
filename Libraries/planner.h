@@ -17,10 +17,6 @@
 
 typedef uint8_t Plan_StatusTypeDef;
 
-#define PLAN_BUFFER_SUCCESS    0
-#define PLAN_BUFFER_FULL       1
-#define PLAN_BUFFER_TARGET_OOB 2
-
 // Adjustable print parameters //
 extern float junction_deviation;
 extern float dt_segment;
@@ -49,8 +45,10 @@ void planner_init();
 // If rapid_move is true, feed_rate is overridden to maximum axis feed rates.
 //
 // The flow for queueing gcode lines is to first call `plan_buffer_line` and then `planner_recalculate`.
-Plan_StatusTypeDef plan_buffer_line_timed(float target[N_AXIS], float feed_rate, bool rapid_move);
-Plan_StatusTypeDef plan_buffer_line(float target[N_AXIS], float feed_rate, bool rapid_move);
+#ifndef _TEST_
+void plan_buffer_line_timed(float target[N_AXIS], float feed_rate, bool rapid_move);
+#endif
+void plan_buffer_line(float target[N_AXIS], float feed_rate, bool rapid_move);
 
 // Planner recalculate should be called every time `plan_buffer_line` succeeds. It goes through the plan block
 // buffer and aligns all the block entry and exit speeds when new blocks get added.

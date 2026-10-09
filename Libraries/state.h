@@ -27,6 +27,7 @@ typedef struct {
 	uint8_t flags;
 
 	float position[N_AXIS];
+	float r;
 } State;
 extern State state;
 

@@ -29,6 +29,7 @@ typedef uint8_t Gcode_StatusTypeDef;
 #define GC_STATUS_DUPLICATE_VALUE        11
 #define GC_STATUS_MISSING_AXIS_COMMAND   12
 #define GC_STATUS_UNDEFINED_FEED_RATE    13
+#define GC_STATUS_OUT_OF_BOUNDS          14
 
 #define GC_MAX_LINE_NUMBER 2147483647 // Max int32_t
 
@@ -124,13 +125,14 @@ M190 (set bed temp, wait)
 #define BLOWER_ENABLED 1 // M10
 
 // Define parameter word mapping.
-#define WORD_F  0
-#define WORD_N  1
-#define WORD_P  2
-#define WORD_S  3
-#define WORD_X  4
-#define WORD_Y  5
-#define WORD_Z  6
+#define WORD_F  0 // Feed rate
+#define WORD_N  1 // Line number
+#define WORD_P  2 // Dwell value
+#define WORD_R  3 // Recoater movement
+#define WORD_S  4 // Laser power
+#define WORD_X  5 // X axis
+#define WORD_Y  6 // Y axis
+#define WORD_Z  7 // Z axis
 
 // Command interpretation modes
 typedef struct {
@@ -150,6 +152,7 @@ typedef struct {
   int32_t n;         // Line number
   float p;           // Dwell parameters
   float xyz[3];      // X,Y,Z Translational axes
+  float r;           // Powder unit axis
 } gc_values_t;
 
 // Machine state from parser perspective
@@ -160,6 +163,7 @@ typedef struct {
   float s;                // Laser power
   int32_t line_number;    // Last line number sent
   float position[N_AXIS]; // Where the interpreter considers the tool to be at this point in the code
+  float r;                // Where the interpreter considers the powder unit to be at this point in the code
 } parser_state_t;
 extern parser_state_t gc_state;
 

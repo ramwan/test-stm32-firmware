@@ -5,10 +5,10 @@
 
 #define MESSAGE_MAX_SIZE 128
 
-#define N_AXIS 3
-#define X_AXIS 0
-#define Y_AXIS 1
-#define Z_AXIS 2
+#define N_AXIS      3
+#define X_AXIS      0
+#define Y_AXIS      1
+#define Z_AXIS      2
 #define MM_PER_INCH 25.40
 
 #define F_CPU                 64000000 // 64 MHz

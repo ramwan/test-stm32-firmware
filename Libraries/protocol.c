@@ -2,6 +2,7 @@
 
 message_t read_message;
 uint8_t message_bytes[MESSAGE_MAX_SIZE];
+action_msg_return_t action_ret;
 
 Msg_Ping                  msg_ping =                 { .header = MESSAGE_TYPE_PING };
 Msg_Ping_Reply            msg_ping_reply =           { .header = MESSAGE_TYPE_PING_REPLY };
@@ -62,6 +63,7 @@ uint8_t bytes_from_message(uint8_t *m)
 		memcpy(&message_bytes[1], &((Msg_Position_Reply*)m)->x, sizeof(float));
 		memcpy(&message_bytes[5], &((Msg_Position_Reply*)m)->y, sizeof(float));
 		memcpy(&message_bytes[9], &((Msg_Position_Reply*)m)->z, sizeof(float));
+		memcpy(&message_bytes[13], &((Msg_Position_Reply*)m)->r, sizeof(float));
 		return MSG_POSITION_REPLY_SIZE;
 	case MESSAGE_TYPE_ENDSTOP_STATUS_REPLY:
 		memcpy(message_bytes, m, sizeof(Msg_Endstop_Status_Reply));
@@ -90,6 +92,7 @@ uint8_t handle_status_message()
 		msg_position_reply.x = state.position[X_AXIS];
 		msg_position_reply.y = state.position[Y_AXIS];
 		msg_position_reply.z = state.position[Z_AXIS];
+		msg_position_reply.r = state.r;
 		return bytes_from_message((uint8_t*)&msg_position_reply);
 	case MESSAGE_TYPE_ENDSTOP_STATUS:
 		return bytes_from_message((uint8_t*)&msg_endstop_status_reply);
@@ -104,22 +107,15 @@ uint8_t handle_status_message()
 
 uint8_t handle_action_message()
 {
-	Gcode_StatusTypeDef gcode_ret = GC_STATUS_OK;
-	Plan_StatusTypeDef planner_ret = PLAN_BUFFER_SUCCESS;
+	memset(&action_ret, 0, sizeof(action_ret));
 
 	switch (read_message.header)
 	{
 	case MESSAGE_TYPE_GCODE_LINE:
-		gcode_ret = gc_parse_line_timed(msg_gcode_line.line);
-		msg_gcode_line_reply.status = gcode_ret;
+		action_ret.gcode_ret = gc_parse_line_timed(msg_gcode_line.line);
+		msg_gcode_line_reply.status = action_ret.gcode_ret;
 
-		planner_ret = plan_buffer_line_timed(gc_state.position, gc_state.f, gc_state.modal.motion == MOTION_MODE_SEEK);
-		if (planner_ret != PLAN_BUFFER_SUCCESS)
-		{
-			// TODO unmuddle return types
-			return planner_ret;
-		}
-
+		plan_buffer_line_timed(gc_state.position, gc_state.f, gc_state.modal.motion == MOTION_MODE_SEEK);
 		if (planner_recalculate())
 		{
 			// TODO

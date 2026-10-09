@@ -21,6 +21,7 @@
 #define MOTOR_MAX_X_MM               25.0
 #define MOTOR_MAX_Y_MM               25.0
 #define MOTOR_MAX_Z_MM               25.0
+#define MOTOR_MAX_RECOAT_MM          25.0
 #define MOTOR_MAX_X_STEPS            2500.0   // 25mm * STEPS_PER_MM
 #define MOTOR_MAX_Y_STEPS            2500.0   // 25mm * STEPS_PER_MM
 #define MOTOR_MAX_Z_STEPS            2500.0   // 25mm * STEPS_PER_MM

@@ -276,10 +276,13 @@ class Position_Reply(Base_Message):
             raise RuntimeError('missing argument: "y"')
         if 'z' not in kwargs:
             raise RuntimeError('missing argument: "z"')
+        if 'r' not in kwargs:
+            raise RuntimeError('missing argument: "r"')
 
         self.x = float(kwargs['x'])
         self.y = float(kwargs['y'])
         self.z = float(kwargs['z'])
+        self.r = float(kwargs['r'])
 
     def as_message(self) -> bytes:
         return bytes([header_size] + [message_name_to_value["Position_Reply"]])
@@ -288,18 +291,18 @@ class Position_Reply(Base_Message):
         return "Position_Reply"
 
     def __str__(self) -> str:
-        return f'Position_Reply x={self.x} y={self.y} z={self.z}'
+        return f'Position_Reply x={self.x} y={self.y} z={self.z} r={self.r}'
 
     def __repr__(self) -> str:
         return self.__str__()
 
     @staticmethod
     def message_size() -> int:
-        return header_size + 12
+        return header_size + 16
 
     @staticmethod
     def params_list() -> str:
-        return "x(:float) y(:float) z(:float)"
+        return "x(:float) y(:float) z(:float) r(:float)"
 
 class Endstop_Status(Base_Message):
     """
@@ -502,7 +505,8 @@ def message_bytes_to_object(msg: bytes):
         x = struct.unpack('f', msg[2:6])[0]
         y = struct.unpack('f', msg[6:10])[0]
         z = struct.unpack('f', msg[10:14])[0]
-        return Position_Reply(x=x, y=y, z=z)
+        r = struct.unpack('f', msg[14:18])[0]
+        return Position_Reply(x=x, y=y, z=z, r=r)
     elif t == "Endstop_Status":
         return Endstop_Status()
     elif t == "Endstop_Status_Reply":

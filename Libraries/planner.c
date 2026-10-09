@@ -88,29 +88,28 @@ void stepper_prep_init()
   ARM versions should have enough memory and speed for look-ahead blocks numbering up to a hundred or more.
 */
 #ifndef _TEST_
-Plan_StatusTypeDef plan_buffer_line_timed(float target[N_AXIS], float feed_rate, bool rapid_move)
+void plan_buffer_line_timed(float target[N_AXIS], float feed_rate, bool rapid_move)
 {
 	uint32_t total;
 	uint32_t start = DWT->CYCCNT;
-	Plan_StatusTypeDef ret = plan_buffer_line(target, feed_rate, rapid_move);
+	plan_buffer_line(target, feed_rate, rapid_move);
 	uint32_t end = DWT->CYCCNT;
 	if (end < start) { total = (UINT_MAX - start) + end; }
 	else { total = end - start; }
 
 	update_statistics(&planner_stats.plan_stats, total);
-	return ret;
 }
 #endif
-Plan_StatusTypeDef plan_buffer_line(float target[N_AXIS], float feed_rate, bool rapid_move)
+void plan_buffer_line(float target[N_AXIS], float feed_rate, bool rapid_move)
 {
     // Validate that all target values are less than the maximum bounds.
     if (target[X_AXIS] > MOTOR_MAX_X_MM || target[Y_AXIS] > MOTOR_MAX_Y_MM || target[Z_AXIS] > MOTOR_MAX_Z_MM)
     {
-        return PLAN_BUFFER_TARGET_OOB;
+        return;
     }
 
     plan_block_t *block = (plan_block_t*)buffer_write_entry(PLAN_BUFFER);
-    if (block == NULL) { return PLAN_BUFFER_FULL; }
+    if (block == NULL) { return; }
 
     // Reset the block.
     block->step_event_count = 0;
@@ -151,7 +150,7 @@ Plan_StatusTypeDef plan_buffer_line(float target[N_AXIS], float feed_rate, bool 
     block->millimeters = sqrtf(block->millimeters); // Complete millimeters calculation with sqrt()
 
     // Bail if this is a zero-length block. Highly unlikely to occur.
-    if (block->step_event_count == 0) { return PLAN_BUFFER_SUCCESS; }
+    if (block->step_event_count == 0) { return; }
 
     // Adjust feed_rate value to mm/min depending on type of rate input (normal, inverse time, or rapids)
     if (rapid_move) { feed_rate = SOME_LARGE_VALUE; } // Scaled down to absolute max/rapids rate later
@@ -251,7 +250,7 @@ Plan_StatusTypeDef plan_buffer_line(float target[N_AXIS], float feed_rate, bool 
     // Update planner position
     memcpy(pl.position_steps, target_steps, sizeof(target_steps)); // pl.position[] = target_steps[]
 
-    return PLAN_BUFFER_SUCCESS;
+    return;
 }
 
 // Optimisation variable so we can loop through less of the plan block buffer.

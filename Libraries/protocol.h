@@ -46,6 +46,11 @@ typedef struct {
 extern message_t read_message;
 extern uint8_t message_bytes[MESSAGE_MAX_SIZE];
 
+typedef struct {
+	Gcode_StatusTypeDef gcode_ret;
+} action_msg_return_t;
+extern action_msg_return_t action_ret;
+
 // This function sets the relevant cls in `read_message`. You may then
 // cast `&read_message.header` to the message type indicated by the header
 // value to access individual message struct fields.
@@ -107,9 +112,10 @@ typedef struct {
 	float x;
 	float y;
 	float z;
+	float r;
 } Msg_Position_Reply;
 extern Msg_Position_Reply msg_position_reply;
-#define MSG_POSITION_REPLY_SIZE 13
+#define MSG_POSITION_REPLY_SIZE 17
 
 typedef struct {
 	uint8_t header;

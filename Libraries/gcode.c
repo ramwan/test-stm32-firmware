@@ -44,7 +44,7 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
     axis_command = AXIS_COMMAND_NONE;
 
     // Initialize bitflag tracking variables for axis indices compatible operations.
-    uint8_t axis_words = 0; // XYZ tracking
+    uint8_t axis_words = 0; // XYZR tracking
 
     // Initialize command and value words variables. Tracks words contained in this block.
     uint16_t command_words = 0; // G and M command words. Also used for modal group violations.
@@ -109,6 +109,7 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 				case 'F': word_bit = WORD_F; gc_block.values.f = value; break;
 				case 'N': word_bit = WORD_N; gc_block.values.n = value; break;
 				case 'P': word_bit = WORD_P; gc_block.values.p = value; break;
+				case 'R': word_bit = WORD_R; gc_block.values.r = value; break;
 				case 'S': word_bit = WORD_S; gc_block.values.s = value; break;
 				case 'X': word_bit = WORD_X; gc_block.values.xyz[X_AXIS] = value; axis_words |= (1<<X_AXIS); break;
 				case 'Y': word_bit = WORD_Y; gc_block.values.xyz[Y_AXIS] = value; axis_words |= (1<<Y_AXIS); break;
@@ -117,7 +118,7 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 			}
 
 			if (bit_istrue(value_words, bit(word_bit))) { return GC_STATUS_DUPLICATE_VALUE; }
-			// Check for invalid negative values for words F, N, P and T.
+			// Check for invalid negative values for words F, N, P.
 			// NOTE: Negative value check is done here simply for code-efficiency.
 			if ( bit(word_bit) & (bit(WORD_F)|bit(WORD_N)|bit(WORD_P)|bit(WORD_S)) ) {
 				if (value < 0) { return GC_STATUS_NEGATIVE_COMMAND_VALUE; } // [Word value cannot be negative]
@@ -185,7 +186,7 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 	}
 
 	// [2. Laser power ]
-	// Persist laser powder if nothing was mentioned.
+	// Persist laser power if nothing was mentioned.
 	if (bit_isfalse(value_words, bit(WORD_S)))
 	{
 		gc_block.values.s = gc_state.s;
@@ -195,7 +196,17 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 		bit_false(value_words,bit(WORD_S)); // Remove WORD_S in case we're in an M3/4 command.
 	}
 
-	// [3. Dwell ]
+
+	// [3. Recoat command ]
+	if (gc_block.non_modal_command == NON_MODAL_RECOAT)
+	{
+		if (bit_isfalse(value_words, bit(WORD_R)) || bit_isfalse(value_words, bit(WORD_Z)))
+		{
+			return GC_STATUS_MISSING_AXIS_WORDS;
+		}
+	}
+
+	// [4. Dwell ]
 	// P value missing. P is negative (done.) NOTE: See below.
 	if (gc_block.non_modal_command == NON_MODAL_DWELL)
 	{
@@ -206,7 +217,7 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 		bit_false(value_words,bit(WORD_P));
 	}
 
-	// [4. Set length units ]
+	// [5. Set length units ]
 	// Pre-convert XYZ coordinate values to millimeters, if applicable.
 	if (gc_block.modal.units == UNITS_MODE_INCHES)
 	{
@@ -219,7 +230,7 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 		}
 	}
 
-	// [5. Check target position ]
+	// [6. Check target position ]
 	if (axis_words)
 	{
 		for (uint8_t idx=0; idx<N_AXIS; idx++)
@@ -233,16 +244,43 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 				// Apply coordinate offsets based on distance mode.
 				if (gc_block.modal.distance == DISTANCE_MODE_ABSOLUTE)
 				{
-					// Values are correct already.
+			// Values are correct already.
 				} else // Incremental mode
 				{
 					gc_block.values.xyz[idx] += gc_state.position[idx];
 				}
+
+				if (idx == X_AXIS && (gc_block.values.xyz[X_AXIS] > MOTOR_MAX_X_MM || gc_block.values.xyz[X_AXIS] < 0))
+				{
+					return GC_STATUS_OUT_OF_BOUNDS;
+				} else if (idx == Y_AXIS && (gc_block.values.xyz[Y_AXIS] > MOTOR_MAX_Y_MM || gc_block.values.xyz[Y_AXIS] < 0))
+				{
+					return GC_STATUS_OUT_OF_BOUNDS;
+				} else if (idx == Z_AXIS && (gc_block.values.xyz[Z_AXIS] > MOTOR_MAX_Z_MM || gc_block.values.xyz[Z_AXIS] < 0))
+				{
+					return GC_STATUS_OUT_OF_BOUNDS;
+				}
+			}
+		}
+
+		if (bit_istrue(axis_words, WORD_R))
+		{
+			if (gc_block.modal.distance == DISTANCE_MODE_ABSOLUTE)
+			{
+				// Values are correct already.
+			} else // Incremental mode
+			{
+				gc_block.values.r += gc_state.r;
+			}
+
+			if (gc_block.values.r > MOTOR_MAX_RECOAT_MM || gc_block.values.r < 0)
+			{
+				return GC_STATUS_OUT_OF_BOUNDS;
 			}
 		}
 	}
 
-	// [6. Check remaining non-modal commands ]
+	// [7. Check remaining non-modal commands ]
 	switch (gc_block.non_modal_command)
 	{
 	case NON_MODAL_GO_HOME_0:
@@ -254,7 +292,7 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 		break;
 	}
 
-	// [7. Motion modes ]
+	// [8. Motion modes ]
 	if (gc_block.modal.motion == MOTION_MODE_NONE)
 	{
 		// [No axis words allowed]
@@ -283,7 +321,7 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 		}
 	}
 
-	// [8. Non-specific error-checks]: Complete unused value words check, i.e. axis words that aren't used in the block.
+	// [9. Non-specific error-checks]: Complete unused value words check, i.e. axis words that aren't used in the block.
 	bit_false(value_words,(bit(WORD_N)|bit(WORD_F)|bit(WORD_S))); // Remove single-meaning value words.
 	if (axis_command) { bit_false(value_words,(bit(WORD_X)|bit(WORD_Y)|bit(WORD_Z))); } // Remove axis words.
 	if (value_words) { return GC_STATUS_EXTRA_VALUE_WORDS; } // [Unused words]
@@ -315,6 +353,7 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 	gc_state.modal.motion = gc_block.modal.motion;
 	memcpy(gc_state.position, gc_block.values.xyz, sizeof(float)*3);
 	gc_state.position[X_AXIS] = gc_block.values.xyz[X_AXIS];
+	gc_state.r = gc_block.values.r;
 
 	return GC_STATUS_OK;
 }
