@@ -6,13 +6,11 @@ segment_buf_t segment_buffer;
 void plan_buffer_init()
 {
     memset(&plan_buffer, 0, sizeof(plan_buffer));
-    plan_buffer.size = PLAN_BLOCK_BUFFER_SIZE;
 }
 
 void segment_buffer_init()
 {
     memset(&segment_buffer, 0, sizeof(segment_buffer));
-    segment_buffer.size = SEGMENT_BUFFER_SIZE;
 }
 
 void *buffer_write_entry(uint8_t which_buf)

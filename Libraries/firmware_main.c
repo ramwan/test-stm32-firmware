@@ -18,7 +18,9 @@ void loop()
 		serial_write((uint8_t*)&message_bytes, reply_size);
 		break;
 	case MESSAGE_CLASS_ACTION:
-		// TODO
+		reply_size = handle_action_message();
+		if (msg == NULL) return;
+		serial_write((uint8_t*)&message_bytes, reply_size);
 		break;
 	case MESSAGE_CLASS_RESET:
 		handle_reset_message();

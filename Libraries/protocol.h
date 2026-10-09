@@ -56,7 +56,7 @@ uint8_t bytes_from_message(uint8_t *m);
 
 //
 uint8_t handle_status_message();
-//
+uint8_t handle_action_message();
 void handle_reset_message();
 
 
@@ -103,6 +103,8 @@ extern Msg_Position msg_position;
 
 typedef struct __attribute((packed))__ {
 	uint8_t header;
+	// Splitting into 3 floats rather than an array to make use of __attribute((packed))__
+	// otherwise the compiler seems to optimise it to a pointer.
 	float x;
 	float y;
 	float z;

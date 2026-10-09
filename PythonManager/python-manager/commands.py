@@ -93,13 +93,11 @@ def upload_gcode_file(args):
 
     abs_idx = 0
     while abs_idx < len(__gcode_file__):
-        # res = __serial_cb__('Gcode_Capacity') # Gcode_Capacity_Reply
-        res = mt.string_to_message_object('Gcode_Capacity_Reply capacity=16')
+        res = __serial_cb__('Gcode_Capacity') # Gcode_Capacity_Reply
         __terminal_manager__.output_line(str(res))
         idx = 0
         while idx < res.capacity and abs_idx < len(__gcode_file__):
-            # line_res = __serial_cb__(f'Gcode_Line line="{__gcode_file__[abs_idx]}"')
-            line_res = mt.string_to_message_object('Gcode_Line_Reply parse_status=0')
+            line_res = __serial_cb__(f'Gcode_Line line="{__gcode_file__[abs_idx]}"')
             __terminal_manager__.output_line(f'Gcode_Line line="{__gcode_file__[abs_idx]}"')
             idx += 1
             abs_idx += 1
