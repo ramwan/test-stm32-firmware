@@ -233,7 +233,7 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 	// [6. Check target position ]
 	if (axis_words)
 	{
-		for (uint8_t idx=0; idx<N_AXIS; idx++)
+		for (uint8_t idx=0; idx<Z_AXIS; idx++)
 		{
 			if ( bit_isfalse(axis_words,bit(idx)) )
 			{
@@ -273,7 +273,7 @@ Gcode_StatusTypeDef gc_parse_line(char *line)
 				gc_block.values.r += gc_state.r;
 			}
 
-			if (gc_block.values.r > MOTOR_MAX_RECOAT_MM || gc_block.values.r < 0)
+			if (gc_block.values.r > MOTOR_MAX_R_MM || gc_block.values.r < 0)
 			{
 				return GC_STATUS_OUT_OF_BOUNDS;
 			}

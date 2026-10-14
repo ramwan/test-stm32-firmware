@@ -5,6 +5,13 @@ uint8_t *msg = NULL;
 
 void loop()
 {
+	if (plan_buffer.size > 0 || segment_buffer.size > 0)
+	{
+		state_set_cycle();
+		prep_stepper_buffer(state_motion_locked_out());
+		st_wake_up();
+	}
+
 	reply_size = 0;
 	msg = serial_read();
 	if (msg == NULL) { return; }
@@ -27,7 +34,4 @@ void loop()
 		break;
 	default:
 	}
-
-	// serial_write(b, MESSAGE_MAX_SIZE);
-	// HAL_TIM_PWM_Start(htim, Channel)
 }

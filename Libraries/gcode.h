@@ -31,7 +31,7 @@ typedef uint8_t Gcode_StatusTypeDef;
 #define GC_STATUS_UNDEFINED_FEED_RATE    13
 #define GC_STATUS_OUT_OF_BOUNDS          14
 
-#define GC_MAX_LINE_NUMBER 2147483647 // Max int32_t
+#define GC_MAX_LINE_NUMBER (1UL << 31)
 
 /********************************************************************
 Currently supported commands:

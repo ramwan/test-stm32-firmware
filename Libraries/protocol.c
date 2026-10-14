@@ -89,9 +89,9 @@ uint8_t handle_status_message()
 		msg_gcode_capacity_reply.capacity = PLAN_BLOCK_BUFFER_SIZE - plan_buffer.size;
 		return bytes_from_message((uint8_t*)&msg_gcode_capacity_reply);
 	case MESSAGE_TYPE_POSITION:
-		msg_position_reply.x = state.position[X_AXIS];
-		msg_position_reply.y = state.position[Y_AXIS];
-		msg_position_reply.z = state.position[Z_AXIS];
+		msg_position_reply.x = state.position_steps[X_AXIS];
+		msg_position_reply.y = state.position_steps[Y_AXIS];
+		msg_position_reply.z = state.position_steps[Z_AXIS];
 		msg_position_reply.r = state.r;
 		return bytes_from_message((uint8_t*)&msg_position_reply);
 	case MESSAGE_TYPE_ENDSTOP_STATUS:
@@ -112,7 +112,7 @@ uint8_t handle_action_message()
 	switch (read_message.header)
 	{
 	case MESSAGE_TYPE_GCODE_LINE:
-		action_ret.gcode_ret = gc_parse_line_timed(msg_gcode_line.line);
+		action_ret.gcode_ret = gc_parse_line_timed(read_message.buf);
 		msg_gcode_line_reply.status = action_ret.gcode_ret;
 
 		plan_buffer_line_timed(gc_state.position, gc_state.f, gc_state.modal.motion == MOTION_MODE_SEEK);

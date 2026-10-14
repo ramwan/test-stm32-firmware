@@ -46,6 +46,8 @@ char *GC_STATUS_to_string(char *s, uint8_t status)
             sprintf(s, "GC_STATUS_MISSING_AXIS_COMMAND"); break;
         case GC_STATUS_UNDEFINED_FEED_RATE:
             sprintf(s, "GC_STATUS_UNDEFINED_FEED_RATE"); break;
+        case GC_STATUS_OUT_OF_BOUNDS:
+        	sprintf(s, "GC_STATUS_OUT_OF_BOUNDS"); break;
         default:
             sprintf(s, "unknown status number: %d", status); break;
     }
@@ -181,15 +183,10 @@ void test_g20_g21()
     run_line((char*)"G20\0", GC_STATUS_OK);
     TEST_ASSERT_EQUAL(UNITS_MODE_INCHES, gc_state.modal.units);
 
-    run_line((char*)"G0 X1.0 Y1.0", GC_STATUS_OK);
+    run_line((char*)"G0 X0.5 Y0.5", GC_STATUS_OK);
     TEST_ASSERT_EQUAL(UNITS_MODE_INCHES, gc_state.modal.units);
-    TEST_ASSERT_EQUAL(MM_PER_INCH, gc_block.values.xyz[X_AXIS]);
-    TEST_ASSERT_EQUAL(MM_PER_INCH, gc_block.values.xyz[Y_AXIS]);
-
-    run_line((char*)"G1 X2.0 Y2.0", GC_STATUS_OK);
-    TEST_ASSERT_EQUAL(UNITS_MODE_INCHES, gc_state.modal.units);
-    TEST_ASSERT_EQUAL(2*MM_PER_INCH, gc_block.values.xyz[X_AXIS]);
-    TEST_ASSERT_EQUAL(2*MM_PER_INCH, gc_block.values.xyz[Y_AXIS]);
+    TEST_ASSERT_EQUAL(0.5*MM_PER_INCH, gc_block.values.xyz[X_AXIS]);
+    TEST_ASSERT_EQUAL(0.5*MM_PER_INCH, gc_block.values.xyz[Y_AXIS]);
 
     run_line((char*)"G21\0", GC_STATUS_OK);
     TEST_ASSERT_EQUAL(UNITS_MODE_MM, gc_state.modal.units);

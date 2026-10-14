@@ -56,15 +56,14 @@ void plan_buffer_init();
 // the planner, where the remaining planner block steps still can.
 typedef struct {
   uint16_t n_step;                // Number of step events to be executed for this segment
-  uint16_t cycles_per_tick;       // Step distance traveled per ISR tick, aka step rate.
-  uint16_t prescaler;             // A prescaler is required to adjust for slow timing.
+  uint16_t cycles_per_pulse;       // Step distance traveled per ISR tick, aka step rate.
+  int16_t  prescaler;             // A prescaler is required to adjust for slow timing.
   uint16_t cycles_per_duty_cycle; //
   bool new_pl_block;
 
   // Bresenham algorithm execution data.
   uint8_t direction_bits;
   uint32_t steps[N_AXIS];
-  uint32_t steps_r;
   uint32_t step_event_count;
 } segment_t;
 
