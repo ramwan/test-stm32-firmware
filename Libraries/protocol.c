@@ -112,7 +112,7 @@ uint8_t handle_action_message()
 	switch (read_message.header)
 	{
 	case MESSAGE_TYPE_GCODE_LINE:
-		action_ret.gcode_ret = gc_parse_line_timed(read_message.buf);
+		action_ret.gcode_ret = gc_parse_line_timed((char*)read_message.buf);
 		msg_gcode_line_reply.status = action_ret.gcode_ret;
 
 		plan_buffer_line_timed(gc_state.position, gc_state.f, gc_state.modal.motion == MOTION_MODE_SEEK);

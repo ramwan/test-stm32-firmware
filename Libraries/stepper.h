@@ -103,5 +103,6 @@ prep_segment_data_return_t prep_segment_data(stepper_block_profile_prep_t profil
 void st_update_plan_block_parameters();
 void st_wake_up();
 void st_go_idle();
+void st_set_pins();
 
 #endif /* STEPPER_H_ */

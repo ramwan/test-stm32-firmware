@@ -285,6 +285,12 @@ bool planner_recalculate_reverse_pass()
         }
     } else
     {   // Three or more plan-able blocks.
+    	// The `block_buffer_planned` variable could be stale if a block has been picked.
+    	if (!buffer_is_valid_entry(PLAN_BUFFER, block_buffer_planned))
+    	{
+    		block_buffer_planned = buffer_earliest_filled_entry(PLAN_BUFFER);
+    	}
+
         while (block_index != block_buffer_planned)
         {
             next = current;

@@ -159,6 +159,40 @@ ring_buffer_idx_t buffer_earliest_filled_entry(uint8_t which_buf)
     return -1;
 }
 
+bool buffer_is_valid_entry(uint8_t which_buf, ring_buffer_idx_t idx)
+{
+	ring_buffer_idx_t max_size, read_idx, write_idx, size;
+	switch (which_buf)
+	{
+	case PLAN_BUFFER:
+		max_size = PLAN_BLOCK_BUFFER_SIZE;
+		read_idx = plan_buffer.read_idx;
+		write_idx = plan_buffer.write_idx;
+		size = plan_buffer.size;
+		break;
+	case SEGMENT_BUFFER:
+		max_size = SEGMENT_BUFFER_SIZE;
+		read_idx = segment_buffer.read_idx;
+		write_idx = segment_buffer.write_idx;
+		size = segment_buffer.size;
+		break;
+	}
+
+	if (idx < 0 || max_size <= idx)
+		return false;
+	if (size == max_size)
+		return true;
+
+	if (read_idx < write_idx)
+	{
+		if (read_idx <= idx && idx < write_idx) return true;
+	} else if (read_idx > write_idx)
+	{
+		if (read_idx <= idx || idx < write_idx) return true;
+	}
+	return false;
+}
+
 void buffer_clear(uint8_t which_buf)
 {
     switch (which_buf)

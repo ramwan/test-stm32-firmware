@@ -101,7 +101,8 @@ def upload_gcode_file(args):
             __terminal_manager__.output_line(f'Gcode_Line line="{__gcode_file__[abs_idx]}"')
             idx += 1
             abs_idx += 1
-        time.sleep(0.1)
+            time.sleep(0.1)
+        time.sleep(0.5)
         
 
 commands = {
@@ -131,7 +132,7 @@ command_name_to_params = {
     'print_gcode_file': '[optional]start(:uint) [optional]stop(:uint)',
     'read_gcode_file': '(:string)',
     'sleep': '(:float)',
-    'upload_gcode_File': 'N/A'
+    'upload_gcode_file': 'N/A'
 }
 
 ######################################################################################

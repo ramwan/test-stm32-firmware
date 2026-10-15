@@ -92,6 +92,7 @@ ring_buffer_idx_t buffer_decrement_index(uint8_t which_buf, ring_buffer_idx_t id
 
 ring_buffer_idx_t buffer_latest_filled_entry(uint8_t which_buf);
 ring_buffer_idx_t buffer_earliest_filled_entry(uint8_t which_buf);
+bool              buffer_is_valid_entry(uint8_t which_buf, ring_buffer_idx_t idx);
 void    buffer_clear(uint8_t which_buf);
 
 #endif /* RING_BUFFERS_H_ */

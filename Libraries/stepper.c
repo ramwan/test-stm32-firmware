@@ -439,22 +439,7 @@ void st_wake_up()
 				st.counter_x = st.counter_y = st.counter_z = seg->step_event_count;
 			}
 			st.dir_outbits = seg->direction_bits;
-
-			st.counter_x += st.exec_segment->steps[X_AXIS];
-			if (st.counter_x > st.exec_segment->step_event_count)
-			{
-				st.counter_x -= st.exec_segment->step_event_count;
-				if (bit_istrue(st.exec_segment->direction_bits, bit(X_AXIS)))
-				{
-					state.position_steps[X_AXIS]--;
-					HAL_GPIO_WritePin(GPIOC, GPIO_PIN_6, GPIO_PIN_SET);
-				} else
-				{
-					state.position_steps[X_AXIS]++;
-					HAL_GPIO_WritePin(GPIOC, GPIO_PIN_6, GPIO_PIN_RESET);
-				}
-				HAL_GPIO_WritePin(GPIOC, GPIO_PIN_0, GPIO_PIN_SET);
-			}
+			st_set_pins();
 
 			// Ensure that our new timer config values are used.
 			_htim->Instance->EGR |= TIM_EGR_UG;
@@ -494,6 +479,25 @@ void st_go_idle()
 	// bit_false(STEP_ENABLE_PORT, bit(STEP_ENABLE_BIT));
 }
 
+void st_set_pins()
+{
+	st.counter_x += st.exec_segment->steps[X_AXIS];
+	if (st.counter_x > st.exec_segment->step_event_count)
+	{
+		st.counter_x -= st.exec_segment->step_event_count;
+		if (bit_istrue(st.exec_segment->direction_bits, bit(X_AXIS)))
+		{
+			state.position_steps[X_AXIS]--;
+			HAL_GPIO_WritePin(GPIOC, GPIO_PIN_6, GPIO_PIN_SET);
+		} else
+		{
+			state.position_steps[X_AXIS]++;
+			HAL_GPIO_WritePin(GPIOC, GPIO_PIN_6, GPIO_PIN_RESET);
+		}
+
+		HAL_GPIO_WritePin(GPIOC, GPIO_PIN_0, GPIO_PIN_SET);
+	}
+}
 
 // Called each time an output compare is matched.
 void HAL_TIM_OC_DelayElapsedCallback(TIM_HandleTypeDef *htim)
@@ -508,27 +512,12 @@ void HAL_TIM_OC_DelayElapsedCallback(TIM_HandleTypeDef *htim)
 			st.exec_segment = NULL;
 			buffer_get_entry(SEGMENT_BUFFER);
 
+			// Stop the interrupts to ensure that st.step_count doesn't underflow.
 			HAL_TIM_OC_Stop_IT(_htim, TIM_CHANNEL_1);
 			HAL_TIM_OC_Stop_IT(_htim, TIM_CHANNEL_2);
 		} else
 		{
-			st.counter_x += st.exec_segment->steps[X_AXIS];
-			if (st.counter_x > st.exec_segment->step_event_count)
-			{
-				st.counter_x -= st.exec_segment->step_event_count;
-				if (bit_istrue(st.exec_segment->direction_bits, bit(X_AXIS)))
-				{
-					state.position_steps[X_AXIS]--;
-					HAL_GPIO_WritePin(GPIOC, GPIO_PIN_6, GPIO_PIN_SET);
-				} else
-				{
-					state.position_steps[X_AXIS]++;
-					HAL_GPIO_WritePin(GPIOC, GPIO_PIN_6, GPIO_PIN_RESET);
-				}
-
-				HAL_GPIO_WritePin(GPIOC, GPIO_PIN_0, GPIO_PIN_SET);
-			}
-
+			st_set_pins();
 			// Reset the counter to start the next pulse.
 			_htim->Instance->CNT = 0;
 		}
