@@ -9,6 +9,9 @@ class TerminalManager:
                  startup_message: str, logfile="./python-manager.out", prompt='>>'):
         self.exit = False
         self.tab_completion_mode = False
+        # When special_char_mode toggles True, it indicates that the next character needs to be interpreted
+        # differently. After 1 character, this mode goes False again.
+        self.special_char_mode = False
 
         self.command_names = command_names
         self.message_names = message_names
@@ -19,6 +22,10 @@ class TerminalManager:
         self.user_input = f'{self.prompt}'
         self.logfile_loc = logfile
         self.logfile_handle = None
+
+        # Session history tracking
+        self.input_history = []
+        self.input_history_idx = None
 
         # Enable line wrapping
         sys.stdout.write('\x1b[H')
@@ -116,6 +123,8 @@ class TerminalManager:
             self.set_cursor_position(0, self.input_start_cursor_row)
             self.clear_after_cursor()
         elif c == '\n' or c == '\r': # windows uses \r
+            self.input_history.append(self.user_input)
+
             self.write_to_logfile(self.user_input)
             line = self.user_input[len(self.prompt):]
             self.user_input = f'{self.prompt}'
@@ -125,16 +134,48 @@ class TerminalManager:
             sys.stdout.flush()
 
             self.input_start_cursor_row = self.current_cursor_pos()[1]
+
+            # If we displayed a line from our session history, clear our related variables.
+            if self.input_history_idx is not None:
+                self.input_history_idx = None
             return line
         elif c == '\b':
             if len(self.user_input) > len(self.prompt):
                 self.user_input = self.user_input[:-1]
         elif c == '\t':
             self.tab_completion_mode ^= True
+        elif c == '\xe0' or c == '\000':
+            self.special_char_mode = True
         elif ord(c) < 32 or ord(c) > 126: # outside printable character range
             pass
         else:
-            self.user_input += c
+            if self.special_char_mode:
+                # Left arrow
+                if c == 'K':
+                    pass
+                # Up arrow
+                elif c == 'H':
+                    if self.input_history_idx is None: # Start scrolling through history
+                        self.input_history_idx = -1
+                    elif self.input_history_idx == -1 * len(self.input_history): # Maxed out
+                        pass
+                    else:
+                        self.input_history_idx -= 1
+                    self.user_input = self.input_history[self.input_history_idx]
+                # Right arrow
+                elif c == 'M':
+                    pass
+                # Down arrow
+                elif c == 'P':
+                    if self.input_history_idx is None:
+                        pass
+                    elif self.input_history_idx == -1: # Maxed out
+                        pass
+                    else:
+                        self.input_history_idx += 1
+                    self.user_input = self.input_history[self.input_history_idx]
+            else:
+                self.user_input += c
 
         return None
 
