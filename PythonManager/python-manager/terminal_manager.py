@@ -27,6 +27,10 @@ class TerminalManager:
         self.input_history = []
         self.input_history_idx = None
 
+        # Tab completion
+        self.tab_options = self.tab_completion_options()
+        self.tab_choice_idx = None
+
         # Enable line wrapping
         sys.stdout.write('\x1b[H')
         sys.stdout.write('\x1b[0J')
@@ -139,11 +143,23 @@ class TerminalManager:
             if self.input_history_idx is not None:
                 self.input_history_idx = None
             return line
-        elif c == '\b':
+        elif c == '\b': # Backspacke
             if len(self.user_input) > len(self.prompt):
                 self.user_input = self.user_input[:-1]
         elif c == '\t':
-            self.tab_completion_mode ^= True
+            self.tab_options = self.tab_completion_options()
+
+            if not self.tab_completion_mode:
+                self.tab_completion_mode = True
+            else:
+                if len(self.tab_options) == 0:
+                    return None
+                
+                if self.tab_choice_idx is None:
+                    self.tab_choice_idx = 0
+
+        elif c == '\x1B': # Escape character
+            self.tab_completion_mode = False
         elif c == '\xe0' or c == '\000':
             self.special_char_mode = True
         elif ord(c) < 32 or ord(c) > 126: # outside printable character range
@@ -186,7 +202,7 @@ class TerminalManager:
         sys.stdout.write(f'{self.user_input}')
         sys.stdout.flush()
 
-        options = self.tab_completion_options()
+        options = self.tab_options
         if options is None:
             return
         
