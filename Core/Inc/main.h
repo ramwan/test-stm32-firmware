@@ -59,12 +59,24 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define B1_Pin GPIO_PIN_13
 #define B1_GPIO_Port GPIOC
+#define X_stepper_drive_Pin GPIO_PIN_0
+#define X_stepper_drive_GPIO_Port GPIOC
+#define Y_stepper_drive_Pin GPIO_PIN_1
+#define Y_stepper_drive_GPIO_Port GPIOC
+#define Z_stepper_drive_Pin GPIO_PIN_2
+#define Z_stepper_drive_GPIO_Port GPIOC
 #define USART_TX_Pin GPIO_PIN_2
 #define USART_TX_GPIO_Port GPIOA
 #define USART_RX_Pin GPIO_PIN_3
 #define USART_RX_GPIO_Port GPIOA
 #define LD2_Pin GPIO_PIN_13
 #define LD2_GPIO_Port GPIOB
+#define X_stepper_dir_Pin GPIO_PIN_6
+#define X_stepper_dir_GPIO_Port GPIOC
+#define Y_stepper_dir_Pin GPIO_PIN_7
+#define Y_stepper_dir_GPIO_Port GPIOC
+#define Z_stepper_dir_Pin GPIO_PIN_8
+#define Z_stepper_dir_GPIO_Port GPIOC
 #define TMS_Pin GPIO_PIN_13
 #define TMS_GPIO_Port GPIOA
 #define TCK_Pin GPIO_PIN_14
