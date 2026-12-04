@@ -1,0 +1,7 @@
+help
+help
+Gcode_Line line="G0 X1.0 Y1.0"
+read_gcode_file C:\\Users\\rayw4\\Documents\\test-stm32-firmware\\PythonManager\\test.gcode
+print_gcode_file
+sleep 1
+upload_gcode_file
